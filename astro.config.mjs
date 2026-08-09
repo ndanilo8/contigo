@@ -4,9 +4,35 @@ import { defineConfig, envField } from 'astro/config';
 import node from '@astrojs/node';
 import svelte from '@astrojs/svelte';
 
+// Behind the cloudflared tunnel, HTTPS terminates at Cloudflare and the
+// app receives plain http with `X-Forwarded-Proto: https`. Astro only
+// trusts forwarded headers for hosts in `security.allowedDomains` — with
+// the default empty list it derives an http:// origin, and the built-in
+// CSRF check then 403s every browser POST ("Cross-site POST form
+// submissions are forbidden", found live on first tunnel deploy). Derive
+// the allowed domain from PUBLIC_SITE_URL (a build-time value — see the
+// Dockerfile's ARG plumbing) so the repo stays deployment-agnostic; local
+// dev keeps the empty list and is unaffected (no proxy, no forwarded
+// headers).
+const siteUrl = process.env.PUBLIC_SITE_URL;
+const allowedDomains = [];
+if (siteUrl && !siteUrl.includes('localhost')) {
+  try {
+    const u = new URL(siteUrl);
+    allowedDomains.push({ hostname: u.hostname, protocol: u.protocol.replace(':', '') });
+  } catch {
+    // Malformed PUBLIC_SITE_URL: leave the list empty rather than failing
+    // the build — og:image will be wrong too, which is the visible symptom.
+  }
+}
+
 // https://astro.build/config
 export default defineConfig({
   output: 'server',
+
+  security: {
+    allowedDomains,
+  },
 
   adapter: node({
     mode: 'standalone'
