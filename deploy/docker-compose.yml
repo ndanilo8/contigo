@@ -1,0 +1,107 @@
+# Contigo — Portainer / docker-compose stack.
+#
+# This stack does NOT run cloudflared itself. It assumes you already run a
+# cloudflared tunnel separately (its own container or host process) and
+# just need this app on a Docker network that tunnel can reach. After
+# deploying this stack, go to the Cloudflare Zero Trust dashboard →
+# Networks → Tunnels → your tunnel → Public Hostname, and point
+# `contigo.<your-domain>` at:
+#
+#     http://contigo:4321
+#
+# ("contigo" is this file's service name below, resolved over the shared
+# `cloudflared` Docker network by Docker's embedded DNS — no published
+# port required for the tunnel to reach it.)
+#
+# Full runbook (creating the network, setting env vars in Portainer,
+# first-run checklist, backups): see deploy/README.md, "Docker /
+# Portainer" section.
+
+services:
+  contigo:
+    # Portainer can build straight from this repo: Stacks → Add stack →
+    # Repository, with this file's path ("deploy/docker-compose.yml") as
+    # the compose path — the build context below (../) then resolves to
+    # the repo root, where the Dockerfile lives.
+    build:
+      context: ../
+      dockerfile: Dockerfile
+      args:
+        # PUBLIC_SITE_URL is baked into the build (Astro inlines
+        # `access: 'public'` env fields at build time — it's NOT read from
+        # process.env at container start, unlike R2_* below), so it has to
+        # be threaded through here as a build arg, not just an
+        # `environment:` entry. Set it in Portainer's stack env vars
+        # BEFORE the first deploy; changing it later needs a rebuild
+        # ("Pull and redeploy" in Portainer does rebuild, so that's the
+        # normal update flow — just don't expect a plain container
+        # restart to pick up a change). See deploy/README.md.
+        PUBLIC_SITE_URL: "${PUBLIC_SITE_URL:-}"
+    # Alternative: build/push an image yourself (e.g. in CI) and deploy
+    # from a registry instead of building in Portainer. Comment out
+    # `build:` above and uncomment this if you go that route (and pass
+    # `--build-arg PUBLIC_SITE_URL=...` in your own build step instead).
+    # image: registry.example.com/contigo:latest
+
+    restart: unless-stopped
+
+    environment:
+      # Matches the Dockerfile's default and the `contigo-data` volume
+      # mount below — leave as-is unless you also change the volume
+      # target.
+      DATABASE_PATH: "${DATABASE_PATH:-/data/contigo.db}"
+      # Set the four vars below in Portainer's stack "Environment
+      # variables" UI (Stacks → this stack → Editor → Environment
+      # variables), NOT by editing this file — never commit real
+      # credentials. These are read live from process.env at container
+      # start (astro:env `access: 'secret'`), so unlike PUBLIC_SITE_URL
+      # above, rotating them just needs a container restart, not a
+      # rebuild. The app boots fine without them; photo/avatar upload
+      # just 502s until they're set — see src/lib/r2.ts.
+      R2_ENDPOINT: "${R2_ENDPOINT:-}"
+      R2_BUCKET: "${R2_BUCKET:-}"
+      R2_ACCESS_KEY_ID: "${R2_ACCESS_KEY_ID:-}"
+      R2_SECRET_ACCESS_KEY: "${R2_SECRET_ACCESS_KEY:-}"
+
+    volumes:
+      - contigo-data:/data
+
+    networks:
+      - cloudflared
+      - default
+
+    # No published ports needed for normal operation — cloudflared reaches
+    # the container over the `cloudflared` network by service name, and
+    # the app never needs to be reachable any other way. Uncomment only
+    # for LAN-only testing (bypassing the tunnel entirely):
+    # ports:
+    #   - "4321:4321"
+
+  # Optional: run cloudflared INSIDE this stack instead of as a separate
+  # tunnel process. Only uncomment if you don't already have a cloudflared
+  # tunnel running elsewhere for this hostname — running two tunnels
+  # against the same public hostname will conflict. Get TUNNEL_TOKEN from
+  # the Zero Trust dashboard when creating/viewing the tunnel (Networks →
+  # Tunnels → your tunnel → Configure → Install and run a connector).
+  # cloudflared:
+  #   image: cloudflare/cloudflared:latest
+  #   restart: unless-stopped
+  #   command: tunnel run
+  #   environment:
+  #     TUNNEL_TOKEN: "${TUNNEL_TOKEN:-}"
+  #   networks:
+  #     - cloudflared
+
+networks:
+  # External: expected to already exist, created by your separate
+  # cloudflared stack/container (or manually — see deploy/README.md step
+  # 1: `docker network create cloudflared`, or find the name your existing
+  # cloudflared container already uses with `docker network ls`). Deploy
+  # fails at this stack's startup if the named network doesn't exist yet.
+  cloudflared:
+    name: ${CLOUDFLARED_NETWORK:-cloudflared}
+    external: true
+  default: {}
+
+volumes:
+  contigo-data:

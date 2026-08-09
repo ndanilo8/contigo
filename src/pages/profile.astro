@@ -1,0 +1,44 @@
+---
+import Base from '../layouts/Base.astro';
+import Profile from '../components/Profile.svelte';
+import { toSafePartner, type SafeCouple } from '../lib/safe';
+
+// Middleware (src/middleware.ts) already guarantees an authenticated
+// partner and a completed couple row for any request that reaches this
+// route (unauthenticated -> redirect to /login; pre-setup -> redirect to
+// /setup) — same defensive re-check pattern as src/pages/index.astro.
+if (!Astro.locals.partner || !Astro.locals.couple) {
+  return Astro.redirect('/login');
+}
+
+const me = Astro.locals.partner;
+const { couple, partners } = Astro.locals;
+
+const safePartners = partners.map(toSafePartner);
+const safeMe = toSafePartner(me);
+const safeCouple: SafeCouple = {
+  togetherSinceUtc: couple.togetherSinceUtc,
+  anchorTz: couple.anchorTz,
+  nextReunion: couple.nextReunion,
+  anniversary: couple.anniversary,
+};
+---
+
+<Base title="Contigo · profile">
+  <main class="profile-shell">
+    <Profile client:load me={safeMe} partners={safePartners} couple={safeCouple} />
+  </main>
+</Base>
+
+<style>
+  /* Design #4b is mobile-only (390px card) — house convention (matches
+     /login, /setup) is to center the mobile layout at wider viewports
+     rather than build a separate desktop composition. */
+  .profile-shell {
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    padding: 0 0 40px;
+    box-sizing: border-box;
+  }
+</style>

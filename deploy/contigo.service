@@ -1,0 +1,34 @@
+[Unit]
+Description=Contigo
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+
+# --- EDIT THESE FOUR LINES for your server (see deploy/README.md step 4) ---
+User=contigo
+WorkingDirectory=/opt/contigo
+# Node's real absolute path. `which node` (inside an fnm/nvm shell) gives a
+# shell-session-specific shim that will NOT exist for systemd — resolve it
+# to the real binary first (see README step 4 for the exact command).
+ExecStart=/usr/bin/node --env-file=.env ./dist/server/entry.mjs
+Environment=HOST=127.0.0.1 PORT=4321 NODE_ENV=production
+# -----------------------------------------------------------------------
+
+Restart=always
+RestartSec=3
+
+# --- Basic hardening (safe defaults; does not restrict WorkingDirectory) ---
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+# Matches DATABASE_PATH's directory when WorkingDirectory is /opt/contigo
+# and DATABASE_PATH=/opt/contigo/data/contigo.db (the README's recommended
+# absolute-path setup). Edit this to match wherever your data dir actually
+# is if you deviate from that.
+ReadWritePaths=/opt/contigo/data
+# -----------------------------------------------------------------------
+
+[Install]
+WantedBy=multi-user.target

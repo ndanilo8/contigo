@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generator: Adobe Illustrator 27.3.1, SVG Export Plug-In . SVG Version: 6.00 Build 0)  -->
+<svg version="1.1" id="Layer_1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px" y="0px"
+	 viewBox="0 0 400 400" style="enable-background:new 0 0 400 400;" xml:space="preserve">
+<style type="text/css">
+	.st0{fill:#8F5AA2;}
+	.st1{fill:#EC8DCE;}
+</style>
+<g>
+	<path id="Purple_Heart" class="st0" d="M195.17,108.69c0,0-31.96-39.78-82.5-25.11s-48.59,70.76-47.93,75
+		c0.65,4.24-3.26,26.41,49.89,75.33C114.62,233.91,90.49,123.69,195.17,108.69z"/>
+	<g id="Pink_Heart">
+		<path class="st1" d="M206.51,108.69c0,0,31.96-39.78,82.5-25.11s48.59,70.76,47.93,75c-0.65,4.24,3.26,26.41-49.89,75.33
+			C287.05,233.91,311.18,123.69,206.51,108.69z"/>
+		<path class="st1" d="M277.68,154.31l-24.15,17.64c0,0-20.22-34.24-60.33-28.7c-40.11,5.54-48.59,44.67-47.28,51.85
+			c1.3,7.17-6.85,43.37,46.3,61.63c0,0,43.04,6.52,59.35-31.96l28.37,13.7l7.1-4.57C287.05,233.91,301.49,182.03,277.68,154.31z"/>
+	</g>
+	<path class="st0" d="M167.85,286.31l31.01,33.36l34.46-32.93C233.32,286.73,200.13,296.42,167.85,286.31z"/>
+	<g id="Purple_Star">
+		
+			<rect x="69.86" y="263.99" transform="matrix(0.7375 0.6754 -0.6754 0.7375 211.3771 15.627)" class="st0" width="31.45" height="31.45"/>
+		<polygon class="st0" points="51.16,281.19 69.28,285.57 68.79,275.14 		"/>
+		<polygon class="st0" points="84.24,245.24 79.67,263.31 90.1,262.93 		"/>
+		<polygon class="st0" points="120.07,278.3 101.96,273.92 102.45,284.35 		"/>
+		<polygon class="st0" points="87.04,314.04 91.61,295.97 81.18,296.35 		"/>
+	</g>
+	<g id="Left_Pink_Star">
+		<g>
+			<g>
+				<polygon class="st1" points="44.97,230.25 31.11,216.98 43.8,202.48 57.66,215.76 				"/>
+			</g>
+			<g>
+				<polygon class="st1" points="23.81,217.29 34.63,220.03 34.34,213.51 				"/>
+			</g>
+			<g>
+				<polygon class="st1" points="43.58,194.82 40.85,206.11 47.08,205.88 				"/>
+			</g>
+			<g>
+				<polygon class="st1" points="64.99,215.48 54.17,212.75 54.46,219.26 				"/>
+			</g>
+			<g>
+				<polygon class="st1" points="45.25,237.83 47.98,226.53 41.75,226.77 				"/>
+			</g>
+		</g>
+	</g>
+	<g id="Right_Pink_Star">
+		<g>
+			<g>
+				<polygon class="st1" points="356.17,227.78 342.31,214.51 355,200.01 368.86,213.29 				"/>
+			</g>
+			<g>
+				<polygon class="st1" points="335.01,214.82 345.83,217.56 345.54,211.04 				"/>
+			</g>
+			<g>
+				<polygon class="st1" points="354.78,192.35 352.05,203.64 358.28,203.41 				"/>
+			</g>
+			<g>
+				<polygon class="st1" points="376.19,213.01 365.37,210.28 365.66,216.79 				"/>
+			</g>
+			<g>
+				<polygon class="st1" points="356.45,235.36 359.18,224.06 352.95,224.3 				"/>
+			</g>
+		</g>
+	</g>
+</g>
+</svg>

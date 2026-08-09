@@ -1,0 +1,29 @@
+# Keep the build context small and avoid leaking anything into an image
+# layer. The Dockerfile COPYs exactly what it needs (including the specific
+# deploy/docker-entrypoint.sh-adjacent files it references by name), so
+# excluding a directory here doesn't remove it from the *repo* — just from
+# what gets sent to the Docker daemon / baked into a layer.
+
+node_modules
+dist
+data
+.env
+.env.*
+
+.git
+
+# Not needed inside the image; docs/reference material only.
+design_handoff_contigo
+docs
+.claude
+.agents
+deploy
+scripts
+
+# Loose reference copies at repo root — the app serves public/logo.svg
+# (already committed there), not these.
+logo.png
+logo.svg
+
+*.log
+.astro

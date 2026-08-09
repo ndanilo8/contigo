@@ -1,0 +1,36 @@
+---
+import Base from '../layouts/Base.astro';
+import Wizard from '../components/setup/Wizard.svelte';
+
+// src/middleware.ts already redirects '/' -> '/setup' while the partner
+// table is empty, and '/setup' -> '/' once it isn't (see its
+// SETUP_PREFIXES comment) — so in the normal request flow this branch
+// never fires. It's here anyway as a cheap, independent belt-and-braces
+// check (same reasoning as the self-guard in POST /api/setup and
+// POST /api/setup/avatar): this page must not assume middleware is the
+// only thing standing between a completed setup and the wizard rendering
+// again.
+if (Astro.locals.partners.length > 0) {
+  return Astro.redirect('/');
+}
+---
+
+<Base title="Contigo · setup">
+  <main class="setup-shell">
+    <Wizard client:load />
+  </main>
+</Base>
+
+<style>
+  /* No desktop mockup exists for /setup either (same as /login) — the
+     390px mobile wizard card is simply centered at wider viewports.
+     Base.astro already sets the page background (--color-bg-page). */
+  .setup-shell {
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 24px 16px;
+    box-sizing: border-box;
+  }
+</style>

@@ -1,0 +1,29 @@
+---
+import Base from '../layouts/Base.astro';
+import Login from '../components/Login.svelte';
+
+// Already signed in: nothing to do here.
+if (Astro.locals.partner) {
+  return Astro.redirect('/');
+}
+---
+
+<Base title="Contigo · login">
+  <main class="login-shell">
+    <Login client:load />
+  </main>
+</Base>
+
+<style>
+  /* No desktop mockup exists for this screen — the 390px mobile design is
+     simply centered at wider viewports. Base.astro already sets the page
+     background (--color-bg-page). */
+  .login-shell {
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 24px 16px;
+    box-sizing: border-box;
+  }
+</style>

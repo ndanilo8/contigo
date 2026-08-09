@@ -1,0 +1,18 @@
+# Example cloudflared config. Copy to ~/.cloudflared/config.yml on the
+# server and fill in the two placeholders (see deploy/README.md step 5).
+#
+# `cloudflared tunnel create contigo` prints the tunnel's UUID and writes a
+# credentials JSON file to ~/.cloudflared/<uuid>.json — use that UUID for
+# both `tunnel:` and the path in `credentials-file:` below.
+
+tunnel: <TUNNEL_UUID>
+credentials-file: /home/<you>/.cloudflared/<TUNNEL_UUID>.json
+
+ingress:
+  # Replace with the real domain you'll route in step 5
+  # (`cloudflared tunnel route dns contigo <domain>`). Must match
+  # PUBLIC_SITE_URL's host in .env.
+  - hostname: contigo.example.com
+    service: http://127.0.0.1:4321
+  # Required catch-all — cloudflared refuses to start without one.
+  - service: http_status:404

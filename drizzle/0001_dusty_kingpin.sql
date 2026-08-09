@@ -1,0 +1,1 @@
+ALTER TABLE `song` ADD `thumbnail_url` text;

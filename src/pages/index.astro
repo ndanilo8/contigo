@@ -1,0 +1,40 @@
+---
+import Base from '../layouts/Base.astro';
+import Shell from '../components/shell/Shell.svelte';
+import { getDb } from '../db';
+import { openedTodayFlag } from '../lib/letters';
+import { toSafePartner, type SafeCouple } from '../lib/safe';
+
+// Middleware (src/middleware.ts) already guarantees an authenticated
+// partner and a completed couple row for any request that reaches this
+// route (unauthenticated -> redirect to /login; pre-setup -> redirect to
+// /setup) — these are defensive re-checks, not the primary gate, and keep
+// TypeScript honest about the nullable Locals types.
+if (!Astro.locals.partner || !Astro.locals.couple) {
+  return Astro.redirect('/login');
+}
+
+const me = Astro.locals.partner;
+const { couple, partners } = Astro.locals;
+
+// toSafePartner() (src/lib/safe.ts) strips passphraseHash and adds the
+// derived avatarUrl — the single place that shape is built, so every route
+// that hands a partner to the client (this one, api/login.ts) agrees.
+const safePartners = partners.map(toSafePartner);
+const safeMe = toSafePartner(me);
+const safeCouple: SafeCouple = {
+  togetherSinceUtc: couple.togetherSinceUtc,
+  anchorTz: couple.anchorTz,
+  nextReunion: couple.nextReunion,
+  anniversary: couple.anniversary,
+};
+
+// Task 13: the dashboard's "a letter opened today" card (design #2b, desktop
+// only) — computed here as part of the server-rendered load rather than a
+// second client-side fetch of /api/letters just for one boolean.
+const lettersOpenedToday = await openedTodayFlag(getDb(), new Date(), couple.anchorTz);
+---
+
+<Base title="Contigo">
+  <Shell client:load couple={safeCouple} partners={safePartners} me={safeMe} {lettersOpenedToday} />
+</Base>

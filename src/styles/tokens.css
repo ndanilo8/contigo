@@ -1,0 +1,179 @@
+/*
+ * Contigo design tokens
+ * Source of truth: design_handoff_contigo/README.md (§ Design Tokens) and
+ * design_handoff_contigo/Contigo Mockups.dc.html / Contigo Prototype.dc.html
+ * (rose/lavender palette, turn 2 onward — turn 1 amber is superseded).
+ *
+ * Later tasks must consume ONLY these custom properties (plus the .nums and
+ * .section-label utilities below) — no re-deriving raw hex/px values.
+ */
+
+:root {
+  /* ---------------------------------------------------------------------
+   * Color — surfaces
+   * ------------------------------------------------------------------- */
+  --color-bg: #1c1420;           /* app shell / base surface */
+  --color-bg-page: #120d16;      /* page behind cards (html/body) */
+  --color-card: #251a2b;         /* card surface */
+  --color-input: #261b2c;        /* input / read-only field surface */
+  --color-dropdown: #211726;     /* dropdown panel surface */
+
+  /* Color — text */
+  --color-text: #f3e9f1;
+  --color-text-secondary: #a08ba3;
+  --color-text-muted: #75627a;
+
+  /* Color — brand */
+  --color-rose: #e98fb1;          /* primary / him */
+  --color-on-rose: #2a1420;       /* text on rose fill */
+  --color-lavender: #b49ae8;      /* calm / together / her */
+  --color-on-lavender: #1e1430;   /* text on lavender fill */
+
+  /* Color — status / integrations */
+  --color-error: #d66a78;
+  --color-spotify: #1ed760;
+  --color-embed-bg: #181818;      /* Spotify embed background */
+
+  /* Color — hairlines & borders */
+  --color-hairline: rgba(243, 233, 241, 0.08);
+  --color-rose-border-subtle: rgba(233, 143, 177, 0.18);
+  --color-rose-border: rgba(233, 143, 177, 0.3);
+  --color-rose-border-strong: rgba(233, 143, 177, 0.55);
+  --color-lavender-border: rgba(180, 154, 232, 0.25);
+  --color-lavender-border-strong: rgba(180, 154, 232, 0.5);
+
+  /* Color — globe */
+  --color-globe-sphere-1: #2d2138;
+  --color-globe-sphere-2: #241a2e;
+  --color-globe-sphere-3: #181022;
+  --color-globe-land: #3b2b45;
+  --color-globe-home-country: #4d3760;
+  --color-globe-dot: #55405f;
+  --color-globe-graticule: rgba(233, 143, 177, 0.07);
+
+  /* ---------------------------------------------------------------------
+   * Radii
+   * ------------------------------------------------------------------- */
+  --radius-card-sm: 13px;   /* rows, compact cards, list items */
+  --radius-card: 14px;      /* standard cards (most common) */
+  --radius-card-md: 15px;  /* rare in mockups — prefer --radius-card unless matching a 15px screen exactly */
+  --radius-card-lg: 16px;   /* image containers, larger panels */
+  --radius-card-xl: 18px;   /* hero / composite cards (e.g. counter card) */
+  --radius-input: 12px;
+  --radius-pill: 20px;
+  --radius-fab: 50%;
+
+  /* ---------------------------------------------------------------------
+   * Typography
+   * ------------------------------------------------------------------- */
+  --font-family-base: 'Manrope Variable', 'Manrope', sans-serif;
+
+  /* Weights (Manrope ships 400–800) */
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+  --font-weight-black: 800;
+
+  /* Scale — section labels: 8.5–11px, 700–800, uppercase */
+  --font-size-label-sm: 8.5px;
+  --font-size-label: 10px;     /* default (used by .section-label) */
+  --font-size-label-lg: 11px;
+
+  /* Scale — body / rows: 12.5–15px */
+  --font-size-body-sm: 12.5px;
+  --font-size-body-lg: 15px;
+
+  /* Scale — titles: 17–22px, weight 800 */
+  --font-size-title-sm: 17px;
+  --font-size-title-lg: 22px;
+
+  /* Scale — counter digits: 36–46px, weight 800, tabular */
+  --font-size-counter-sm: 36px;
+  --font-size-counter-lg: 46px;
+
+  /* Letter-spacing */
+  --tracking-label-sm: 0.08em;   /* section-label lower bound */
+  --tracking-label: 0.14em;      /* section-label default (most common) */
+  --tracking-label-lg: 0.16em;   /* section-label upper bound */
+  --tracking-button-sm: 0.08em;  /* filled buttons, 800 weight, uppercase */
+  --tracking-button-lg: 0.12em;
+
+  /* ---------------------------------------------------------------------
+   * Motion
+   * ------------------------------------------------------------------- */
+  --motion-heartwave-duration: 2.4s;
+  --motion-heartwave-stagger: 0.18s;
+  --motion-heartfill-duration: 1.5s;
+  --motion-heartfill-stagger: 0.25s;
+  --motion-shake-duration: 0.4s;
+  --motion-fadeup-duration-sm: 0.3s;
+  --motion-fadeup-duration-lg: 0.5s;
+  --motion-confetti-duration-sm: 2.8s;
+  --motion-confetti-duration-lg: 3.6s;
+}
+
+/* ---------------------------------------------------------------------
+ * Shared utilities (repeated verbatim across the mockups)
+ * ------------------------------------------------------------------- */
+
+/* Tabular numerals for counters, dates, digit grids. */
+.nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Section label: uppercase eyebrow text above cards/groups
+   (font 700 10px Manrope, letter-spacing .14em, uppercase, secondary color —
+   the exact recipe repeated throughout the mockups). */
+.section-label {
+  font-weight: var(--font-weight-bold);
+  font-size: var(--font-size-label);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  color: var(--color-text-secondary);
+}
+
+/* ---------------------------------------------------------------------
+ * Keyframes (copied verbatim from Contigo Mockups.dc.html /
+ * Contigo Prototype.dc.html)
+ * ------------------------------------------------------------------- */
+
+@keyframes heartfill {
+  0%, 100% { opacity: .22; transform: scale(.88); }
+  30% { opacity: 1; transform: scale(1.12); }
+}
+
+@keyframes heartwave {
+  0%, 100% { opacity: .45; transform: scale(.92); }
+  25% { opacity: 1; transform: scale(1.08); }
+  55% { opacity: .65; transform: scale(.97); }
+}
+
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  20%, 60% { transform: translateX(-7px); }
+  40%, 80% { transform: translateX(7px); }
+}
+
+@keyframes fadeup {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes confettifall {
+  0% { transform: translateY(-16px) rotate(0deg); opacity: 0; }
+  12% { opacity: 1; }
+  100% { transform: translateY(150px) rotate(340deg); opacity: 0; }
+}
+
+/* Respect reduced-motion: decorative keyframe animations are disabled.
+   Components must not rely on an animation's end-state for correctness. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

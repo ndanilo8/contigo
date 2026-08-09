@@ -1,0 +1,1 @@
+ALTER TABLE `partner` ADD `lang` text DEFAULT 'en' NOT NULL;
