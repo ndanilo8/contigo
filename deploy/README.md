@@ -30,7 +30,7 @@ the tunnel can reach the app by container/service name. If your existing
 cloudflared setup doesn't already define one, create it:
 
 ```sh
-docker network create cloudflared
+docker network create cloudflare_tunnel
 ```
 
 If cloudflared is *already* running (its own stack/container), it likely

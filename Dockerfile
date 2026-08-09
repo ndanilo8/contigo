@@ -34,12 +34,14 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 # the same gate a human running `pnpm install` for the first time goes
 # through, just satisfied non-interactively here.
 #
-# If a future dependency bump ever drops the linux-x64 prebuild for one of
-# these and pnpm falls back to compiling from source, this step will fail
-# with a node-gyp/"make" error. The fix is adding, ABOVE this line:
-#   RUN apt-get update && apt-get install -y --no-install-recommends \
-#         python3 make g++ \
-#       && rm -rf /var/lib/apt/lists/*
+# In practice (first real container build, 2026-08) better-sqlite3 DID
+# fall back to a node-gyp source build inside the container — the local
+# node_modules prebuild observation didn't transfer to the image's Node
+# ABI — so the C++ toolchain is installed unconditionally. Build-stage
+# only; the runtime stage stays slim.
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      python3 make g++ \
+    && rm -rf /var/lib/apt/lists/*
 RUN pnpm install --frozen-lockfile
 
 COPY . .

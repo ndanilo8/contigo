@@ -95,11 +95,11 @@ services:
 networks:
   # External: expected to already exist, created by your separate
   # cloudflared stack/container (or manually — see deploy/README.md step
-  # 1: `docker network create cloudflared`, or find the name your existing
+  # 1: `docker network create cloudflare_tunnel`, or find the name your existing
   # cloudflared container already uses with `docker network ls`). Deploy
   # fails at this stack's startup if the named network doesn't exist yet.
   cloudflared:
-    name: ${CLOUDFLARED_NETWORK:-cloudflared}
+    name: ${CLOUDFLARED_NETWORK:-cloudflare_tunnel}
     external: true
   default: {}
 
