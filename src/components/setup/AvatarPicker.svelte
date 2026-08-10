@@ -28,7 +28,12 @@
     // done screen (mockup #2k, which shows both avatars) can render the
     // same preview without re-fetching anything through the (here,
     // unreachable) img proxy — see the module doc comment above.
-    onKeyChange: (key: string | null, previewUrl: string | null) => void;
+    // The third argument is the server-computed avatarUrl when the
+    // endpoint returns one (/api/profile/avatar does; /api/setup/avatar
+    // returns only {key}, so it's null there). Optional so the Wizard's
+    // existing 2-param callbacks stay valid — Profile.svelte uses it to
+    // keep `me.avatarUrl` (topbar avatar) in sync without a reload.
+    onKeyChange: (key: string | null, previewUrl: string | null, avatarUrl?: string | null) => void;
     // a11y: the parent (Wizard.svelte) owns field-error state (it's the
     // one that knows about a server-side `partners.{him,her}.avatarKey`
     // validation error) and passes the association down, same pattern as
@@ -43,10 +48,30 @@
     // Profile.svelte passes '/api/profile/avatar' (session-guarded)
     // instead.
     endpoint?: string;
+    // The avatar the server ALREADY has (Profile.svelte passes
+    // `me.avatarUrl` when an avatarKey exists). Display-only fallback:
+    // it feeds `displayUrl` below but never `previewUrl`, so it can
+    // never reach the blob-revoke lifecycle (revoking a non-blob
+    // /api/img/ URL would violate this component's core invariant that
+    // previewUrl only ever holds blobs it created itself). /setup never
+    // passes it — the img proxy is unreachable pre-setup anyway.
+    initialUrl?: string | null;
   }
-  const { accent, alt, onKeyChange, ariaInvalid = false, ariaDescribedBy, endpoint = '/api/setup/avatar' }: Props = $props();
+  const {
+    accent,
+    alt,
+    onKeyChange,
+    ariaInvalid = false,
+    ariaDescribedBy,
+    endpoint = '/api/setup/avatar',
+    initialUrl = null,
+  }: Props = $props();
 
   let previewUrl = $state<string | null>(null);
+
+  // What the circle shows: a fresh local pick wins, else the avatar the
+  // server already has, else the empty "+" state.
+  const displayUrl = $derived(previewUrl ?? initialUrl);
   let status = $state<'idle' | 'uploading' | 'error'>('idle');
   let errorMsg = $state('');
   let pendingFile: File | null = null;
@@ -105,7 +130,7 @@
       // instead — nothing will reference the old blob afterwards.
       const previouslyCommitted = committedUrl;
       committedUrl = previewUrl;
-      onKeyChange(data.key as string, previewUrl);
+      onKeyChange(data.key as string, previewUrl, (data.avatarUrl as string | undefined) ?? null);
       if (previouslyCommitted) URL.revokeObjectURL(previouslyCommitted);
       status = 'idle';
     } catch (err) {
@@ -140,11 +165,11 @@
     class:circle--rose={accent === 'rose'}
     class:circle--lavender={accent === 'lavender'}
     onclick={pick}
-    aria-label={previewUrl ? t.avatarPicker.changePhotoAria({ name: alt }) : t.avatarPicker.addPhotoAria({ name: alt })}
+    aria-label={displayUrl ? t.avatarPicker.changePhotoAria({ name: alt }) : t.avatarPicker.addPhotoAria({ name: alt })}
     disabled={status === 'uploading'}
   >
-    {#if previewUrl}
-      <img src={previewUrl} alt="" class="preview" />
+    {#if displayUrl}
+      <img src={displayUrl} alt="" class="preview" />
     {:else if status === 'uploading'}
       <span class="spinner" aria-hidden="true"></span>
     {:else}

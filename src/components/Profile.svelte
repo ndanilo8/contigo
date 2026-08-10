@@ -55,8 +55,8 @@
   });
 
   // ---- avatar ----
-  let avatarPreviewUrl = $state<string | null>(null);
-  const displayAvatarUrl = $derived(avatarPreviewUrl ?? me.avatarUrl);
+  // (The hero AvatarPicker owns its own optimistic blob preview; this
+  // component only needs `me` — see onAvatarKeyChange below.)
 
   // ---- generic single-flight edit state: only one row editable at once ----
   type EditField = 'name' | 'city' | 'birthday' | 'gender' | 'phrase' | 'togetherSince' | 'nextReunion' | null;
@@ -218,8 +218,14 @@
   }
 
   // ---- avatar upload ----
-  function onAvatarKeyChange(_key: string | null, previewUrl: string | null) {
-    if (previewUrl) avatarPreviewUrl = previewUrl;
+  // /api/profile/avatar persists the key AND returns the server-computed
+  // avatarUrl; adopting both into `me` keeps every other avatar surface
+  // on this page (topbar img) in sync without a reload. Reassignment, not
+  // mutation: `me` arrives from the Astro island as a plain object, and
+  // reassignment is this file's established reactive pattern (see
+  // patchProfile's `me = data.me`).
+  function onAvatarKeyChange(key: string | null, _previewUrl: string | null, avatarUrl?: string | null) {
+    if (key && avatarUrl) me = { ...me, avatarKey: key, avatarUrl };
   }
 
   // ---- sign out ----
@@ -260,6 +266,7 @@
         alt={me.name}
         endpoint="/api/profile/avatar"
         onKeyChange={onAvatarKeyChange}
+        initialUrl={me.avatarKey ? me.avatarUrl : null}
       />
     </div>
     <div class="hero-body">
