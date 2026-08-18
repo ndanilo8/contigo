@@ -11,6 +11,24 @@
 set -e
 
 DATABASE_PATH="${DATABASE_PATH:-/data/contigo.db}"
+
+# Refuse a RELATIVE DATABASE_PATH outright. A relative path (e.g. the
+# bare-metal .env.example's "./data/contigo.db" pasted into a Portainer
+# stack) resolves against /app inside the container — the writable layer,
+# NOT the /data volume — so the database silently works until the next
+# image recreate deletes it. This exact mistake destroyed a production
+# database on 2026-08-18; failing loudly at boot is the guard.
+case "$DATABASE_PATH" in
+  /*) ;;
+  *)
+    echo "[entrypoint] FATAL: DATABASE_PATH must be an ABSOLUTE path inside the container (got: $DATABASE_PATH)." >&2
+    echo "[entrypoint]        In a Portainer/compose deploy either leave DATABASE_PATH unset (defaults to /data/contigo.db," >&2
+    echo "[entrypoint]        on the persistent volume) or set it to an absolute path on a mounted volume." >&2
+    echo "[entrypoint]        A relative path lives in the container's writable layer and is DESTROYED on every redeploy." >&2
+    exit 1
+    ;;
+esac
+
 DB_DIR=$(dirname "$DATABASE_PATH")
 # No `|| true` here on purpose: `set -e` means a failure (e.g. /data
 # mounted read-only, or owned by a uid this container doesn't run as)

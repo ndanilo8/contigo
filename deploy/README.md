@@ -83,10 +83,16 @@ file — never commit real credentials to the repo), set:
   change. If you do need to change it, edit the stack's env var and use
   Portainer's **Pull and redeploy** (step 8) — that rebuilds the image,
   which is exactly what picks up the new value.
-- `DATABASE_PATH` — optional; defaults to `/data/contigo.db` (matching the
-  stack's `contigo-data` volume mount). Only set this if you're
-  deliberately changing where inside the container the db lives, and you
-  update the volume mount to match.
+- `DATABASE_PATH` — **leave this UNSET in Portainer.** It defaults to
+  `/data/contigo.db`, which lives on the stack's persistent
+  `contigo-data` volume. In particular do NOT paste the bare-metal
+  `.env.example` value (`./data/contigo.db`) here: a relative path
+  resolves against `/app` inside the container — the writable layer, not
+  the volume — so the database silently works until the next redeploy
+  recreates the container and **deletes it** (this happened; the
+  entrypoint now refuses to start on a relative path). If you must move
+  it, use an absolute path on a mounted volume and update the volume
+  mount to match.
 - `CLOUDFLARED_NETWORK` — optional; only needed if your existing
   cloudflared network isn't literally named `cloudflared` (step 1).
 
