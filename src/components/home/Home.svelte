@@ -246,6 +246,15 @@
       grid-template-columns: 320px 1fr 300px;
       gap: 20px;
       align-items: start;
+      /* Desktop content cap (see tokens.css --content-max-width): without
+         this, the 320px/1fr/300px grid's middle globe column absorbed
+         *all* extra viewport width, so on a wide monitor the counter and
+         clock columns drifted apart from the globe between them and the
+         whole composition fell apart. Shell's `.pane` already supplies the
+         32px side padding that matches Header's own — subtract it here
+         (2 x 32px) so this grid's edges align with the nav bar above it. */
+      max-width: calc(var(--content-max-width) - 64px);
+      margin: 0 auto;
     }
 
     .area-globe {

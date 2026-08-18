@@ -254,6 +254,23 @@
   .shell {
     display: flex;
     flex-direction: column;
+    /* Fallback for runtimes that don't parse `dvh` (older iPadOS/Android
+       WebView PWA installs — exactly the class of environment a tablet PWA
+       that hasn't seen an OS update in a while falls into): an unsupported
+       `height` value is dropped entirely, not defaulted to 0, so without
+       this line `.shell` would fall back to `height: auto` and grow to fit
+       *all* of its content (this pane's globe+counter+countdowns+
+       milestones+clocks can be taller than one screen) instead of staying
+       pinned to the viewport. That let `html`/`body` (which set no height
+       or overflow of their own — see layouts/Base.astro) become the
+       scrolling element, pushing the tab bar (this flex column's last
+       child) below the fold — reproduced by forcing `height: auto` here in
+       a live session: `.shell` grew past the viewport and the tab bar's
+       bottom edge landed off-screen. `100vh` isn't as accurate as `100dvh`
+       (it ignores a mobile browser's collapsing toolbar), but it's a valid,
+       viewport-bounded value every browser can fall back to; the `100dvh`
+       line below overrides it wherever dvh is supported. */
+    height: 100vh;
     height: 100dvh;
     background: var(--color-bg);
     overflow: hidden;
@@ -284,6 +301,15 @@
 
   .viewport {
     flex: 1;
+    /* Belt-and-suspenders alongside the .shell height fallback above: a
+       flex item's default `min-height: auto` only falls back to a
+       content-based (i.e. non-zero) automatic minimum when its own
+       overflow is `visible` — this item's `overflow: hidden` already
+       should suppress that per spec, but pin it explicitly so the column
+       never refuses to shrink this item to fit `.shell`'s bounded height,
+       even on a WebKit version that doesn't apply that suppression
+       reliably. */
+    min-height: 0;
     position: relative;
     overflow: hidden;
     /* Allows native vertical scrolling inside a pane; horizontal drags stay
@@ -320,6 +346,19 @@
     .dots,
     .fab-anchor {
       display: none;
+    }
+
+    .pane {
+      /* Matches the mockups' own desktop card padding (#2b/#5e/#9a/#9b:
+         `padding:24px 32px ...`) instead of the mobile 16px above — each
+         pane's own top-level content div (Home's `.home`,
+         Memories'/Letters'/Bucket's/Songs' own wrapper) then caps its
+         *width* at `--content-max-width` minus this 32px×2 side padding
+         and centers, so its content edges land exactly under this same
+         32px inset — which is also Header's `.header--desktop` side
+         padding — keeping the nav bar and every pane's content aligned to
+         the same vertical lines. */
+      padding: 24px 32px 28px;
     }
   }
 </style>

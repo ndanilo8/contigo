@@ -163,6 +163,26 @@
   /* ---- desktop · #2b ---- */
   .header--desktop {
     display: none;
+    /* Caps at the shared desktop content width (tokens.css
+       --content-max-width) and centers, same as Home/Memories/Letters/
+       Bucket/Songs's desktop content below — otherwise this bar stretched
+       to the full viewport on wide monitors while the panes it navigates
+       stayed capped, drifting the nav out of alignment with the content
+       beneath it. */
+    /* `.header--desktop` is a direct flex item of Shell's `.shell`
+       (a column flex container), so its cross axis is width. A flex
+       item's default `align-items: stretch` only stretches it to the
+       container's full width when the item's own cross-size computes to
+       `auto` AND neither cross-axis margin is auto — `margin: 0 auto`
+       below sets both, which (per spec) opts this item OUT of stretch and
+       back to shrink-to-fit sizing, so `max-width` alone never gets a
+       wide-enough box to clamp. Setting `width: 100%` first makes the
+       cross-size definite (fill the row) so `max-width` has something to
+       clamp and `margin: auto` has room to center within. */
+    width: 100%;
+    max-width: var(--content-max-width);
+    margin: 0 auto;
+    box-sizing: border-box;
     padding: 24px 32px 0;
   }
 

@@ -395,4 +395,15 @@
     padding: 0 4px;
     margin-top: -4px;
   }
+
+  /* Desktop content cap (design #5e's own 1200px frame; see tokens.css
+     --content-max-width and Shell.svelte's `.pane`) — without this the
+     letters list stretched edge-to-edge on wide monitors instead of
+     staying capped like the rest of the desktop chrome. */
+  @media (min-width: 1200px) {
+    .letters {
+      max-width: calc(var(--content-max-width) - 64px);
+      margin: 0 auto;
+    }
+  }
 </style>

@@ -275,6 +275,17 @@
     gap: 11px;
   }
 
+  /* Desktop content cap (design #9a's own 1200px frame; see tokens.css
+     --content-max-width and Shell.svelte's `.pane`) — without this the
+     three-column dream map stretched edge-to-edge on wide monitors instead
+     of staying capped like the rest of the desktop chrome. */
+  @media (min-width: 1200px) {
+    .bucket {
+      max-width: calc(var(--content-max-width) - 64px);
+      margin: 0 auto;
+    }
+  }
+
   .title-row {
     display: flex;
     align-items: center;

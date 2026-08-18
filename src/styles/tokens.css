@@ -52,6 +52,24 @@
   --color-globe-graticule: rgba(233, 143, 177, 0.07);
 
   /* ---------------------------------------------------------------------
+   * Layout
+   * ------------------------------------------------------------------- */
+  /* Desktop (>=1200px) content cap — every mockup's desktop frame (#2b, #5e,
+     #9a, #9b — design_handoff_contigo/Contigo Mockups.dc.html) is authored
+     as a `width:1200px` card with `padding:24px 32px ...`, i.e. a 1136px
+     content area. 1200 itself reproduces that exactly with zero breathing
+     room at the cap's own edge; 1280 (this value) adds a modest ~40px/side
+     margin instead so the composition doesn't touch the container boundary
+     on screens just past the cap, while staying far short of stretching to
+     fill a wide monitor. Consumers that already carry the mockups' own
+     32px side padding (Header's `.header--desktop`) apply this value
+     directly; consumers that sit inside Shell's `.pane` (which supplies
+     that 32px itself at desktop, see Shell.svelte) subtract it via
+     `calc(var(--content-max-width) - 64px)` so both align on the same
+     content edges. */
+  --content-max-width: 1280px;
+
+  /* ---------------------------------------------------------------------
    * Radii
    * ------------------------------------------------------------------- */
   --radius-card-sm: 13px;   /* rows, compact cards, list items */

@@ -630,6 +630,15 @@
      spans 2 rows as a "hero" tile. Only the memories-pane half of #5e is in
      scope here — the letters rail alongside it is a separate task. */
   @media (min-width: 1200px) {
+    .memories {
+      /* Desktop content cap (see tokens.css --content-max-width and
+         Shell.svelte's `.pane`) — otherwise this pane's tile grid
+         stretched edge-to-edge on wide monitors instead of staying capped
+         like #5e's own 1200px frame. */
+      max-width: calc(var(--content-max-width) - 64px);
+      margin: 0 auto;
+    }
+
     .grid {
       grid-template-columns: repeat(4, 1fr);
       gap: 8px;
