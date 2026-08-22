@@ -305,3 +305,23 @@ export function ageOnBirthday(birthday: string, tz: string, now: Date): number {
 	const birthYear = Number(birthday.split('-')[0]);
 	return wallClock(now, tz).y - birthYear;
 }
+
+// ---------------------------------------------------------------------
+// Current instant, overridable for screenshots/demos ONLY.
+// `CONTIGO_FAKE_NOW` (ISO datetime) freezes the server clock so the
+// README capture script (scripts/screenshots/) can force birthday /
+// anniversary mode. Ignored in production. The `typeof process` guard
+// matters: this file also runs in the browser (Celebration.svelte),
+// where `process` is undefined — there the client's clock (or Playwright's
+// fixed clock) is the source of truth.
+// ---------------------------------------------------------------------
+export function now(): Date {
+	if (typeof process !== 'undefined' && process.env && process.env.NODE_ENV !== 'production') {
+		const fake = process.env.CONTIGO_FAKE_NOW;
+		if (fake) {
+			const d = new Date(fake);
+			if (!Number.isNaN(d.getTime())) return d;
+		}
+	}
+	return new Date();
+}

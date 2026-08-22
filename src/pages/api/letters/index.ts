@@ -5,10 +5,11 @@ import { getDb } from '../../../db';
 import type { LetterPhoto } from '../../../db/schema';
 import { json } from '../../../lib/http';
 import { createLetter, listLetters, ValidationError } from '../../../lib/letters';
+import { now } from '../../../lib/dates';
 
 export const GET: APIRoute = async () => {
   const db = getDb();
-  const letters = await listLetters(db, new Date());
+  const letters = await listLetters(db, now());
   return json(letters, 200);
 };
 
@@ -56,7 +57,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
         // on anything malformed, caught below.
         photos: (photosInput ?? []) as LetterPhoto[],
       },
-      new Date(),
+      now(),
     );
     return json({ id: row.id, title: row.title, opensAt: row.opensAt, sealedAt: row.sealedAt }, 201);
   } catch (err) {

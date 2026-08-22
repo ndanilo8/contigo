@@ -4,6 +4,7 @@ import Shell from '../components/shell/Shell.svelte';
 import { getDb } from '../db';
 import { openedTodayFlag } from '../lib/letters';
 import { toSafePartner, type SafeCouple } from '../lib/safe';
+import { now } from '../lib/dates';
 
 // Middleware (src/middleware.ts) already guarantees an authenticated
 // partner and a completed couple row for any request that reaches this
@@ -32,7 +33,7 @@ const safeCouple: SafeCouple = {
 // Task 13: the dashboard's "a letter opened today" card (design #2b, desktop
 // only) — computed here as part of the server-rendered load rather than a
 // second client-side fetch of /api/letters just for one boolean.
-const lettersOpenedToday = await openedTodayFlag(getDb(), new Date(), couple.anchorTz);
+const lettersOpenedToday = await openedTodayFlag(getDb(), now(), couple.anchorTz);
 ---
 
 <Base title="Contigo">

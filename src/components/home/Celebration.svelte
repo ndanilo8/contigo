@@ -28,6 +28,7 @@
     isMonthDayToday,
     anniversaryYearsToday,
     ageOnBirthday,
+    now as nowFn,
   } from '../../lib/dates';
   import type { SafeCouple, SafePartner } from '../../lib/safe';
   import { t } from '../../lib/i18n';
@@ -40,7 +41,7 @@
 
   const { partners, couple, variant }: Props = $props();
 
-  const now = new Date();
+  const now = nowFn();
 
   const isAnniversary = isMonthDayToday(couple.anniversary, couple.anchorTz, now);
   const celebrant = isAnniversary ? null : findBirthdayCelebrant(partners, now);

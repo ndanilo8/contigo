@@ -9,6 +9,7 @@ import { getDb } from '../../../db';
 import { letter } from '../../../db/schema';
 import { json } from '../../../lib/http';
 import { openLetter } from '../../../lib/letters';
+import { now as nowFn } from '../../../lib/dates';
 
 export const GET: APIRoute = async ({ params }) => {
   const id = Number(params.id);
@@ -17,7 +18,7 @@ export const GET: APIRoute = async ({ params }) => {
   }
 
   const db = getDb();
-  const now = new Date();
+  const now = nowFn();
 
   // openLetter() returns null both for "no such letter" and "still sealed"
   // — distinguish them here with one extra existence-only check so a
