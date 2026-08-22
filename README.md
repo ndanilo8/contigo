@@ -111,7 +111,7 @@ On the first visit a three-step wizard asks when it began, where, and who you bo
 
 The supported setup is Docker behind a Cloudflare tunnel on a home server. No ports are opened.
 
-1. Create the Docker network your cloudflared container already uses, or make one: `docker network create cloudflared`.
+1. Create the Docker network your cloudflared container already uses, or make one: `docker network create cloudflare_tunnel` (override the name with the `CLOUDFLARED_NETWORK` stack variable).
 2. In Portainer, add a stack from this repository with compose path `deploy/docker-compose.yml`. Without Portainer: `docker compose -f deploy/docker-compose.yml up -d`.
 3. Set the environment variables below in the stack settings (not in a committed file).
 4. Point the tunnel at the `contigo` service, open your URL, and walk through the setup wizard.
@@ -140,7 +140,7 @@ Stack:
 - Svelte 5 islands for the interactive parts.
 - Drizzle ORM on better-sqlite3; a single SQLite file in WAL mode.
 - Cloudflare R2 through the S3 API for originals and thumbnails; `sharp` makes a 640px WebP thumbnail at upload.
-- Manrope via Fontsource; no external scripts at runtime.
+- Manrope via Fontsource; no third-party scripts on the page. The only external embed is Spotify's player iframe, loaded when you tap a song.
 
 Architecture:
 
@@ -156,7 +156,8 @@ Local development:
 
 ```sh
 pnpm install
-pnpm dev          # http://localhost:4321, SQLite at ./data/contigo.db
+pnpm drizzle-kit migrate && pnpm seed:dev   # create ./data/contigo.db with placeholder partners
+pnpm dev          # http://localhost:4321
 pnpm test         # vitest
 pnpm screenshots  # regenerates .github/readme/* (needs Docker, ffmpeg, and Playwright Chromium)
 ```
