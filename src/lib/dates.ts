@@ -309,14 +309,18 @@ export function ageOnBirthday(birthday: string, tz: string, now: Date): number {
 // ---------------------------------------------------------------------
 // Current instant, overridable for screenshots/demos ONLY.
 // `CONTIGO_FAKE_NOW` (ISO datetime) freezes the server clock so the
-// README capture script (scripts/screenshots/) can force birthday /
-// anniversary mode. Ignored in production. The `typeof process` guard
-// matters: this file also runs in the browser (Celebration.svelte),
-// where `process` is undefined — there the client's clock (or Playwright's
-// fixed clock) is the source of truth.
+// README capture script (scripts/screenshots/, added alongside this) can
+// force birthday / anniversary mode. Ignored in production. The capture
+// script MUST also freeze the browser clock (Playwright setFixedTime) to
+// the same instant, or hydration of Celebration.svelte will undo the SSR
+// mode. Note `.env` values don't reach `process.env` here — the var must
+// be exported at the OS level or passed as `env:` to the spawned
+// `astro dev`. The `typeof process` guard matters: this file also runs in
+// the browser (Celebration.svelte), where `process` is undefined — there
+// the client's clock (or Playwright's fixed clock) is the source of truth.
 // ---------------------------------------------------------------------
 export function now(): Date {
-	if (typeof process !== 'undefined' && process.env && process.env.NODE_ENV !== 'production') {
+	if (typeof process !== 'undefined' && process.env.NODE_ENV !== 'production') {
 		const fake = process.env.CONTIGO_FAKE_NOW;
 		if (fake) {
 			const d = new Date(fake);

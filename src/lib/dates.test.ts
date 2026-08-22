@@ -1,4 +1,4 @@
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, afterEach, vi } from 'vitest';
 import {
 	ymdDiff,
 	totals,
@@ -264,13 +264,13 @@ describe('ageOnBirthday', () => {
 });
 
 describe('now', () => {
-	const env = process.env;
 	afterEach(() => {
-		process.env = env;
+		vi.unstubAllEnvs();
 	});
 
 	it('returns the real clock when CONTIGO_FAKE_NOW is unset', () => {
-		process.env = { ...env, CONTIGO_FAKE_NOW: undefined, NODE_ENV: 'test' };
+		vi.stubEnv('NODE_ENV', 'test');
+		vi.stubEnv('CONTIGO_FAKE_NOW', '');
 		const before = Date.now();
 		const got = now().getTime();
 		expect(got).toBeGreaterThanOrEqual(before);
@@ -278,17 +278,20 @@ describe('now', () => {
 	});
 
 	it('honours a valid CONTIGO_FAKE_NOW outside production', () => {
-		process.env = { ...env, CONTIGO_FAKE_NOW: '2026-03-04T10:00:00Z', NODE_ENV: 'test' };
+		vi.stubEnv('NODE_ENV', 'test');
+		vi.stubEnv('CONTIGO_FAKE_NOW', '2026-03-04T10:00:00Z');
 		expect(now().toISOString()).toBe('2026-03-04T10:00:00.000Z');
 	});
 
 	it('ignores CONTIGO_FAKE_NOW in production', () => {
-		process.env = { ...env, CONTIGO_FAKE_NOW: '2026-03-04T10:00:00Z', NODE_ENV: 'production' };
+		vi.stubEnv('NODE_ENV', 'production');
+		vi.stubEnv('CONTIGO_FAKE_NOW', '2026-03-04T10:00:00Z');
 		expect(Math.abs(now().getTime() - Date.now())).toBeLessThan(1000);
 	});
 
 	it('falls back to the real clock on an unparseable value', () => {
-		process.env = { ...env, CONTIGO_FAKE_NOW: 'not-a-date', NODE_ENV: 'test' };
+		vi.stubEnv('NODE_ENV', 'test');
+		vi.stubEnv('CONTIGO_FAKE_NOW', 'not-a-date');
 		expect(Math.abs(now().getTime() - Date.now())).toBeLessThan(1000);
 	});
 });
