@@ -4,6 +4,11 @@
 // owner's real `.env` (R2_* via astro:env's process.env fallback,
 // DATABASE_PATH via src/db/config.ts). Nothing here reads `.env` values or
 // touches data/contigo.db — migrate() asserts the latter.
+//
+// Cleanup contract: callers MUST run stopServer/stopMinio/cleanupDir in a
+// `finally` and on SIGINT/SIGTERM — the detached astro child does not
+// receive the terminal's Ctrl-C, so an unhandled exit leaves it (and the
+// MinIO container) running.
 import { spawn, execFileSync, type ChildProcess } from 'node:child_process';
 import { mkdtempSync, rmSync, statSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -48,8 +53,8 @@ export async function waitForMinioAndCreateBucket(): Promise<void> {
   const s3 = minioClient();
   for (let i = 0; i < 60; i++) {
     try { await s3.send(new CreateBucketCommand({ Bucket: BUCKET })); return; }
-    catch (e: any) {
-      if (e?.name === 'BucketAlreadyOwnedByYou') return;
+    catch (e: unknown) {
+      if (e instanceof Error && e.name === 'BucketAlreadyOwnedByYou') return;
       await new Promise((r) => setTimeout(r, 500));
     }
   }
@@ -84,13 +89,27 @@ export function appEnv(dbPath: string, fakeNow?: string): NodeJS.ProcessEnv {
   return env;
 }
 
+const REAL_DB = join(ROOT, 'data/contigo.db');
+
+/** mtime of the owner's real data/contigo.db, or null if it doesn't exist.
+ *  capture.ts compares this before/after the whole run to prove the real DB
+ *  was never touched. */
+export function realDbMtime(): number | null {
+  return existsSync(REAL_DB) ? statSync(REAL_DB).mtimeMs : null;
+}
+
 export function migrate(dbPath: string): void {
-  const realDb = join(ROOT, 'data/contigo.db');
-  const before = existsSync(realDb) ? statSync(realDb).mtimeMs : null;
+  const before = realDbMtime();
   execFileSync('pnpm', ['exec', 'drizzle-kit', 'migrate'], { cwd: ROOT, env: appEnv(dbPath), stdio: 'inherit' });
+  // The scratch-exists check is the real assertion: drizzle-kit honoured our
+  // DATABASE_PATH, so it cannot also have migrated the real DB. The mtime
+  // comparison is belt-and-braces on top of that.
   if (!existsSync(dbPath)) throw new Error(`scratch db not created at ${dbPath}`);
-  const after = existsSync(realDb) ? statSync(realDb).mtimeMs : null;
-  if (before !== after) throw new Error('REFUSING: data/contigo.db was touched by migrate');
+  if (before !== realDbMtime()) throw new Error('REFUSING: data/contigo.db was touched by migrate');
+}
+
+async function portAnswers(): Promise<boolean> {
+  try { await fetch(`${BASE}/login`, { redirect: 'manual' }); return true; } catch { return false; }
 }
 
 export async function startServer(dbPath: string, fakeNow?: string): Promise<ChildProcess> {
@@ -98,16 +117,19 @@ export async function startServer(dbPath: string, fakeNow?: string): Promise<Chi
   // process group so stopServer() can kill the whole tree, not just a shim.
   // `--ignore-lock`: don't write/consult .astro's dev lock file, so this
   // never conflicts with (or is stopped by) the owner's own `astro dev`.
+  if (await portAnswers()) throw new Error(`port ${PORT} already in use`);
   const child = spawn(join(ROOT, 'node_modules/.bin/astro'),
     ['dev', '--port', String(PORT), '--host', '127.0.0.1', '--ignore-lock'],
     { cwd: ROOT, env: appEnv(dbPath, fakeNow), stdio: ['ignore', 'inherit', 'inherit'], detached: true });
   for (let i = 0; i < 120; i++) {
-    if (child.exitCode !== null) break;
+    if (child.exitCode !== null) {
+      throw new Error(`astro dev exited with code ${child.exitCode} before becoming ready`);
+    }
     try { const r = await fetch(`${BASE}/login`, { redirect: 'manual' }); if (r.status < 500) return child; } catch {}
     await new Promise((r) => setTimeout(r, 500));
   }
   await stopServer(child);
-  throw new Error('astro dev did not come up');
+  throw new Error('astro dev did not come up within 60s');
 }
 
 function killTree(child: ChildProcess, signal: NodeJS.Signals): void {
@@ -119,6 +141,7 @@ export async function stopServer(child: ChildProcess): Promise<void> {
   if (child.exitCode !== null || child.signalCode !== null) return;
   killTree(child, 'SIGTERM');
   await new Promise<void>((res) => {
+    if (child.exitCode !== null || child.signalCode !== null) { res(); return; }
     const t = setTimeout(() => { killTree(child, 'SIGKILL'); res(); }, 5000);
     child.once('exit', () => { clearTimeout(t); res(); });
   });
