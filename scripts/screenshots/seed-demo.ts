@@ -238,7 +238,9 @@ export async function seedDemo(dbPath: string, now: Date): Promise<DemoFacts> {
     passphrase: HIM_PASSPHRASE,
     cookie,
     birthdayFakeNow: `${year}-${sofiaMonthDay}T12:00:00Z`,
-    anniversaryFakeNow: `${year}-${ANNIVERSARY}T12:00:00Z`,
+    // 21:00Z is after the 20:30 Europe/Rome togetherSince time, so the
+    // counter reads "N years 0 months 0 days" under the "N years today" banner.
+    anniversaryFakeNow: `${year}-${ANNIVERSARY}T21:00:00Z`,
     openBucketTitle,
   };
 }
