@@ -13,7 +13,8 @@
     "astro": "astro",
     "test": "vitest run",
     "seed:dev": "tsx src/db/seed-dev.ts",
-    "brand:gen": "node scripts/gen-brand-assets.mjs"
+    "brand:gen": "node scripts/gen-brand-assets.mjs",
+    "screenshots": "tsx scripts/screenshots/capture.ts"
   },
   "dependencies": {
     "@astrojs/node": "^11.1.0",
@@ -36,6 +37,7 @@
     "@types/d3-geo": "^3.1.1",
     "@types/topojson-client": "^3.1.5",
     "drizzle-kit": "^0.31.10",
+    "playwright": "^1.62.1",
     "tsx": "^4.23.11",
     "typescript": "^6.0.3",
     "vitest": "^4.1.10"
