@@ -205,10 +205,11 @@ export async function seedDemo(dbPath: string, now: Date): Promise<DemoFacts> {
     }).run();
 
     const songs = [
-      { spotifyId: '3vkQ5DAB1qQMYO4Mr9zJN6', title: 'Slow Mornings', artist: 'The Balconies', note: 'the one from the kitchen in Bilbao', isOurSong: true, addedBy: him.id, daysAgo: 300 },
-      { spotifyId: '7ouMYWpwJ422jRcDASZB7P', title: 'Calle de la Luna', artist: 'Marea Baja', note: 'for the walk home from the metro', isOurSong: false, addedBy: her.id, daysAgo: 90 },
-      { spotifyId: '1rfofaqEpACxVEHIZBJe6W', title: 'Two Time Zones', artist: 'Lina Ferro', note: 'she sent this at 2am', isOurSong: false, addedBy: him.id, daysAgo: 33 },
-      { spotifyId: '4uLU6hMCjMI75M1A2tKUQC', title: 'Aperitivo Hour', artist: 'Giardino Club', note: 'terrace season starts now', isOurSong: false, addedBy: her.id, daysAgo: 6 },
+      // Synthetic 22-char ids — deliberately NOT real Spotify tracks, so an embed can never show a different real song than the label.
+      { spotifyId: 'demo0000000000000000a1', title: 'Slow Mornings', artist: 'The Balconies', note: 'the one from the kitchen in Bilbao', isOurSong: true, addedBy: him.id, daysAgo: 300 },
+      { spotifyId: 'demo0000000000000000b2', title: 'Calle de la Luna', artist: 'Marea Baja', note: 'for the walk home from the metro', isOurSong: false, addedBy: her.id, daysAgo: 90 },
+      { spotifyId: 'demo0000000000000000c3', title: 'Two Time Zones', artist: 'Lina Ferro', note: 'she sent this at 2am', isOurSong: false, addedBy: him.id, daysAgo: 33 },
+      { spotifyId: 'demo0000000000000000d4', title: 'Aperitivo Hour', artist: 'Giardino Club', note: 'terrace season starts now', isOurSong: false, addedBy: her.id, daysAgo: 6 },
     ];
     songCount = songs.length;
     db.insert(schema.song).values(songs.map((s) => ({
