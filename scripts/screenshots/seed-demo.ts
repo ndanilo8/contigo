@@ -29,14 +29,21 @@ export type DemoFacts = {
   openBucketTitle: string;
 };
 
+const ANCHOR_TZ = 'Europe/Rome';
+const TOGETHER_SINCE = '2022-08-21';
+const ANNIVERSARY = TOGETHER_SINCE.slice(5);
+const HIM_PASSPHRASE = 'amor-demo';
+const DONE_BUCKET_TITLE = 'gelato tasting tour';
+
 const DAY = 86_400_000;
 const addDays = (d: Date, n: number) => new Date(d.getTime() + n * DAY);
 const iso = (d: Date) => d.toISOString();
-const ymd = (d: Date) => iso(d).slice(0, 10);
+// Calendar strings are derived in the anchor tz, not UTC: the app evaluates
+// "today" (birthday/anniversary/flashback matches) in `anchorTz`, so a seed
+// run near UTC midnight would otherwise be off by a day in Rome.
+const ymdFmt = new Intl.DateTimeFormat('en-CA', { timeZone: ANCHOR_TZ, year: 'numeric', month: '2-digit', day: '2-digit' });
+const ymd = (d: Date) => ymdFmt.format(d);
 const monthDay = (d: Date) => ymd(d).slice(5);
-
-const ANNIVERSARY = '08-21';
-const HIM_PASSPHRASE = 'amor-demo';
 
 type Upload = { key: string; thumbKey: string; width: number; height: number };
 
@@ -74,8 +81,8 @@ export async function seedDemo(dbPath: string, now: Date): Promise<DemoFacts> {
   const { data: sofiaAvatar } = await upload<{ key: string }>('/api/setup/avatar', await avatarJpeg('S', 1), 'sofia.jpg');
 
   await json('POST', '/api/setup', {
-    anchorTz: 'Europe/Rome',
-    togetherSince: { date: '2022-08-21', time: '20:30' },
+    anchorTz: ANCHOR_TZ,
+    togetherSince: { date: TOGETHER_SINCE, time: '20:30' },
     nextReunion: ymd(addDays(now, 21)),
     partners: {
       him: {
@@ -91,10 +98,9 @@ export async function seedDemo(dbPath: string, now: Date): Promise<DemoFacts> {
 
   // --- Login as Alex --------------------------------------------------------
   const { res: loginRes } = await json('POST', '/api/login', { phrase: HIM_PASSPHRASE });
-  const setCookieHeader = loginRes.headers.get('set-cookie') ?? '';
-  const m = setCookieHeader.match(new RegExp(`${SESSION_COOKIE}=([^;]+)`));
-  if (!m) throw new Error(`login did not set ${SESSION_COOKIE}: ${setCookieHeader || '(no Set-Cookie)'}`);
-  const cookie = `${SESSION_COOKIE}=${m[1]}`;
+  const setCookie_ = loginRes.headers.getSetCookie().find((c) => c.startsWith(`${SESSION_COOKIE}=`));
+  if (!setCookie_) throw new Error(`login did not set ${SESSION_COOKIE}`);
+  const cookie = setCookie_.split(';', 1)[0];
   setCookie(cookie);
 
   // --- Memories -------------------------------------------------------------
@@ -108,6 +114,7 @@ export async function seedDemo(dbPath: string, now: Date): Promise<DemoFacts> {
     return data;
   };
 
+  // Flashback: same month-day in 2023. Runs any day except 29 Feb (2023 has no such date).
   const flashback = `2023-${monthDay(now)}`;
   const memories: Array<{ place: string; daysAgo: number | null; caption: string; visitTag?: string; orient?: 'portrait' }> = [
     { place: 'Madrid', daysAgo: 4, caption: 'the sunset from the rooftop', visitTag: 'madrid · july' },
@@ -152,12 +159,12 @@ export async function seedDemo(dbPath: string, now: Date): Promise<DemoFacts> {
     { title: openBucketTitle, grp: 'next-reunion' },
     { title: 'northern lights', grp: 'someday' },
     { title: 'road-trip the Amalfi coast', grp: 'someday' },
-    { title: 'gelato tasting tour', grp: 'next-reunion' },
+    { title: DONE_BUCKET_TITLE, grp: 'next-reunion' },
   ];
   let doneId: number | null = null;
   for (const item of bucket) {
     const { data } = await json<{ id: number }>('POST', '/api/bucket', item);
-    if (item.title === 'gelato tasting tour') doneId = data.id;
+    if (item.title === DONE_BUCKET_TITLE) doneId = data.id;
   }
   if (doneId === null) throw new Error('bucket item to check off was not created');
   const proof = await uploadPhoto('Gelato');
@@ -172,13 +179,14 @@ export async function seedDemo(dbPath: string, now: Date): Promise<DemoFacts> {
   const milestonePhoto = await uploadPhoto('Madrid');
   await json('PATCH', '/api/milestones', {
     kind: 'together',
-    date: '2022-08-21',
+    date: TOGETHER_SINCE,
     photoKey: milestonePhoto.key,
     caption: 'the night it started',
   });
 
   // --- Direct DB writes: songs + one already-opened letter ---------------------
   const sqlite = new Database(dbPath);
+  let songCount = 0;
   try {
     sqlite.pragma('foreign_keys = ON');
     const db = drizzle(sqlite, { schema });
@@ -202,6 +210,7 @@ export async function seedDemo(dbPath: string, now: Date): Promise<DemoFacts> {
       { spotifyId: '1rfofaqEpACxVEHIZBJe6W', title: 'Two Time Zones', artist: 'Lina Ferro', note: 'she sent this at 2am', isOurSong: false, addedBy: him.id, daysAgo: 33 },
       { spotifyId: '4uLU6hMCjMI75M1A2tKUQC', title: 'Aperitivo Hour', artist: 'Giardino Club', note: 'terrace season starts now', isOurSong: false, addedBy: her.id, daysAgo: 6 },
     ];
+    songCount = songs.length;
     db.insert(schema.song).values(songs.map((s) => ({
       spotifyId: s.spotifyId,
       spotifyType: 'track' as const,
@@ -217,8 +226,12 @@ export async function seedDemo(dbPath: string, now: Date): Promise<DemoFacts> {
     sqlite.close();
   }
 
-  // Sanity: the session still works after the direct writes.
-  await api('/api/songs');
+  // Sanity: the session still works after the direct writes and the server
+  // sees exactly the rows inserted.
+  const { data: songRows } = await api<unknown[]>('/api/songs');
+  if (!Array.isArray(songRows) || songRows.length !== songCount) {
+    throw new Error(`expected ${songCount} songs via /api/songs, got ${Array.isArray(songRows) ? songRows.length : 'non-array'}`);
+  }
 
   const year = now.getUTCFullYear();
   return {
