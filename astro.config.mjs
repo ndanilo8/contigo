@@ -81,6 +81,7 @@ export default defineConfig({
       R2_BUCKET: envField.string({ context: 'server', access: 'secret', optional: true }),
       R2_ACCESS_KEY_ID: envField.string({ context: 'server', access: 'secret', optional: true }),
       R2_SECRET_ACCESS_KEY: envField.string({ context: 'server', access: 'secret', optional: true }),
+      R2_FORCE_PATH_STYLE: envField.string({ context: 'server', access: 'secret', optional: true }),
       // Public (not secret) but only ever read server-side, to build the
       // absolute og:image URL in Base.astro — link unfurls need an absolute
       // URL, and the real domain is only known at deploy time. `context:

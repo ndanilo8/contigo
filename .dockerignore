@@ -17,6 +17,7 @@ design_handoff_contigo
 docs
 .claude
 .agents
+.github
 deploy
 scripts
 
