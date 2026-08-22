@@ -14,7 +14,8 @@
     "test": "vitest run",
     "seed:dev": "tsx src/db/seed-dev.ts",
     "brand:gen": "node scripts/gen-brand-assets.mjs",
-    "screenshots": "tsx scripts/screenshots/capture.ts"
+    "screenshots": "tsx scripts/screenshots/capture.ts",
+    "demo": "tsx scripts/screenshots/demo-server.ts"
   },
   "dependencies": {
     "@astrojs/node": "^11.1.0",
