@@ -16,9 +16,17 @@
 # Full runbook (creating the network, setting env vars in Portainer,
 # first-run checklist, backups): see deploy/README.md, "Docker /
 # Portainer" section.
+#
+# Fixed names, so the stack is recognisable on the host no matter how it
+# is started: project `contigo` (name the Portainer stack the same),
+# container `contigo`, app network `contigo`, data volume
+# `contigo_contigo-data`.
+
+name: contigo
 
 services:
   contigo:
+    container_name: contigo
     # Portainer can build straight from this repo: Stacks → Add stack →
     # Repository, with this file's path ("deploy/docker-compose.yml") as
     # the compose path — the build context below (../) then resolves to
@@ -101,7 +109,8 @@ networks:
   cloudflared:
     name: ${CLOUDFLARED_NETWORK:-cloudflare_tunnel}
     external: true
-  default: {}
+  default:
+    name: contigo
 
 volumes:
   contigo-data:
