@@ -1,6 +1,13 @@
 <p align="center"><img src=".github/readme/hero.png" alt="Contigo on mobile and desktop" width="100%"></p>
 
 <h1 align="center">Contigo</h1>
+
+<p align="center">
+  <strong>con·ti·go</strong> &nbsp;<code>/konˈtiɡo/</code>&nbsp; <em>kon-TEE-go</em> &nbsp;·&nbsp; pronoun, Spanish and Portuguese<br>
+  <strong>1.</strong> with you. &nbsp;<em>«Quiero estar contigo.»</em> I want to be with you.<br>
+  <sub>From Latin <em>cum</em> + <em>tēcum</em>: “with” said twice, as if once were not enough.</sub>
+</p>
+
 <p align="center"><em>A private, self-hosted dashboard for two — the time you've shared, the distance between you, and the letters waiting to be opened.</em></p>
 
 <p align="center">
