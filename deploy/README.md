@@ -198,6 +198,26 @@ R2 itself is already durable/replicated on Cloudflare's side; this backup
 is about protecting against local mistakes (bad migration, accidental
 delete), not R2 durability.
 
+**Forgot a passphrase:** the app can only *change* a passphrase (Profile →
+your phrase), and that asks for the current one. There is no "forgot?"
+link on purpose: a login is nothing but the phrase, so any reset reachable
+from the web would be a way around it. Recovery is done on the server
+instead, by whoever can run a command in the container:
+
+```sh
+docker exec -it contigo node scripts/reset-passphrase.mjs
+```
+
+(or Portainer → **Containers → contigo → Console**, connect with `/bin/sh`,
+and run `node scripts/reset-passphrase.mjs` there). It lists both partners,
+asks whose passphrase to reset and for the new one twice (what you type is
+not shown), and replaces that partner's stored hash. Nothing else changes:
+devices that are already logged in stay logged in, and the other partner's
+passphrase is untouched. It also clears the login lockout, since a
+forgotten phrase usually means the attempts were just used up. The new
+passphrase needs at least 4 characters and can't be the same as the other
+partner's.
+
 ---
 
 ## Alternative: bare-metal systemd
@@ -486,6 +506,20 @@ Don't skip the migrate step: migrations are applied out-of-band by design
 (`src/db/index.ts` never runs them at request time), so a future pull that
 adds a schema change would otherwise boot the new code against the old,
 unmigrated database.
+
+**Forgot a passphrase:** same tool as the Docker path (see "Forgot a
+passphrase" in its Ops section for what it does), run from the app
+directory as the user that owns the database file:
+
+```sh
+cd /opt/contigo
+node scripts/reset-passphrase.mjs
+```
+
+It reads `DATABASE_PATH` from the environment and otherwise uses
+`./data/contigo.db`, the same default as the app — so if your `.env` sets
+a different path, pass it along: `DATABASE_PATH=/path/to/contigo.db node
+scripts/reset-passphrase.mjs`.
 
 **Backups** (optional, worth setting up after the reveal, not urgent
 tonight): the sqlite file and whatever's in the R2 bucket are the entire

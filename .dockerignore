@@ -20,6 +20,8 @@ docs
 .github
 deploy
 scripts
+# ...except the one script the image ships (forgotten-passphrase reset).
+!scripts/reset-passphrase.mjs
 
 # Loose reference copies at repo root — the app serves public/logo.svg
 # (already committed there), not these.

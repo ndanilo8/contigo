@@ -103,6 +103,9 @@ COPY drizzle.config.ts ./drizzle.config.ts
 COPY src/db/schema.ts ./src/db/schema.ts
 COPY src/db/config.ts ./src/db/config.ts
 
+# Forgotten-passphrase recovery, run by hand with `docker exec` — see
+# deploy/README.md "Forgot a passphrase".
+COPY scripts/reset-passphrase.mjs ./scripts/reset-passphrase.mjs
 COPY docker-entrypoint.sh ./docker-entrypoint.sh
 
 RUN chmod +x ./docker-entrypoint.sh \
