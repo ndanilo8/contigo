@@ -28,6 +28,8 @@
   import type { SafeCouple, SafePartner, TabId } from '../../lib/safe';
   import type { SerializedLetter } from '../../lib/letters';
   import { setLang } from '../../lib/i18n';
+  import { onMount } from 'svelte';
+  import { watchPartnerActivity } from '../../lib/chime';
 
   interface Props {
     couple: SafeCouple;
@@ -48,6 +50,11 @@
   // src/lib/i18n/index.ts's header comment for why a one-shot module
   // binding (not a store) is the right amount of machinery here.
   setLang(me.lang);
+
+  // Notification chime: plays when the other partner has added something
+  // since this device last heard about it — now if the app is open, or on
+  // the next open (src/lib/chime.ts). onMount returns its stop function.
+  onMount(() => watchPartnerActivity(me.id));
 
   // Task 13: letters compose sheet + tab-bar badge. Letters.svelte owns the
   // actual list fetch and hands the result up here (via onLettersChange) so
