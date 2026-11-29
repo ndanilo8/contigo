@@ -10,12 +10,16 @@
   // couple's anchor tz, when there's no EXIF tag at all).
   //
   // #6b itself has no delete affordance (it's purely the "did it, keep the
-  // proof" flow) — the small "remove this dream" link near the bottom is
-  // this task's own invented addition, in the same spirit as
+  // proof" flow) — the small "remove this dream" link at the very bottom
+  // is this task's own invented addition, in the same spirit as
   // src/components/memories/MemoryDetail.svelte's invented edit/delete UI:
   // it gives the DELETE /api/bucket/{id} endpoint a reachable UI surface
   // without bolting a delete affordance onto every pixel-faithful row in
-  // Bucket.svelte.
+  // Bucket.svelte. It is deliberately the quietest thing on the sheet
+  // (muted, set apart below a divider): tapping a dream opens this sheet
+  // just to look at it, "done" stays disabled until a photo is added, and
+  // a red link right under the buttons then read as the main action. The
+  // ✕ in the corner is the obvious way out instead.
   //
   // GPS place prefill: #6b has no place field either (a done-dream is just
   // proof + date), but the memory row this check-off spins off (see
@@ -286,6 +290,7 @@
 
 <div class="sheet-backdrop" role="presentation" onclick={attemptClose} use:portal>
   <div class="sheet" role="dialog" aria-modal="true" aria-label={t.checkOff.checkOffAria({ title: item.title })} onclick={(e) => e.stopPropagation()}>
+    <button type="button" class="close" onclick={attemptClose} disabled={submitting || removing} aria-label={t.bucket.closeAria}>&#10005;</button>
     <span class="check-badge" aria-hidden="true">&#10003;</span>
     <div class="item-title">{item.title}</div>
     <div class="sub">{t.checkOff.doneKeepProof}</div>
@@ -372,12 +377,14 @@
       </button>
     </div>
 
+    <div class="danger-zone">
     {#if removeError}
       <div class="error">{removeError}</div>
     {/if}
     <button type="button" class="remove-link" onclick={remove} disabled={removing || submitting}>
       {removing ? t.checkOff.removing : t.checkOff.removeDream}
     </button>
+    </div>
   </div>
 </div>
 
@@ -392,7 +399,8 @@
     z-index: 40;
   }
 
-  @media (min-width: 1200px) {
+  /* Tablet and up: a centred dialog, not a phone bottom sheet. */
+  @media (min-width: 768px) {
     .sheet-backdrop {
       align-items: center;
     }
@@ -411,12 +419,42 @@
     flex-direction: column;
     align-items: center;
     font-family: var(--font-family-base);
+    position: relative;
   }
 
-  @media (min-width: 1200px) {
+  @media (min-width: 768px) {
     .sheet {
       border-radius: 20px;
     }
+  }
+
+  /* Same corner ✕ as MilestoneDetail.svelte's sheet. */
+  .close {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: rgba(243, 233, 241, 0.06);
+    border: none;
+    color: var(--color-text-secondary);
+    font-size: 12px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    font-family: var(--font-family-base);
+  }
+
+  .close:hover {
+    color: var(--color-text);
+  }
+
+  .close:disabled {
+    opacity: 0.5;
+    cursor: default;
   }
 
   .check-badge {
@@ -718,17 +756,35 @@
     cursor: default;
   }
 
+  .danger-zone {
+    width: 100%;
+    margin-top: 22px;
+    padding-top: 14px;
+    border-top: 1px solid var(--color-hairline);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .danger-zone .error {
+    margin: 0 0 8px;
+  }
+
   .remove-link {
     background: none;
     border: none;
-    padding: 0;
-    margin-top: 16px;
+    padding: 4px 8px;
     font-family: var(--font-family-base);
-    font-weight: var(--font-weight-bold);
-    font-size: 11px;
+    font-weight: var(--font-weight-semibold);
+    font-size: 10.5px;
+    color: var(--color-text-muted);
+    cursor: pointer;
+  }
+
+  .remove-link:hover:not(:disabled),
+  .remove-link:focus-visible {
     color: var(--color-error);
     text-decoration: underline;
-    cursor: pointer;
   }
 
   .remove-link:disabled {

@@ -136,7 +136,8 @@
     z-index: 40;
   }
 
-  @media (min-width: 1200px) {
+  /* Tablet and up: a centred dialog, not a phone bottom sheet. */
+  @media (min-width: 768px) {
     .sheet-backdrop {
       align-items: center;
     }
@@ -157,7 +158,7 @@
     font-family: var(--font-family-base);
   }
 
-  @media (min-width: 1200px) {
+  @media (min-width: 768px) {
     .sheet {
       border-radius: 20px;
     }

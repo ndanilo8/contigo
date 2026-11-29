@@ -160,7 +160,16 @@
   });
 </script>
 
-<div class="overlay" use:portal>
+<!-- Backdrop click closes (tablet/desktop dialog layout, below) — but not
+     mid-edit, where it would silently drop unsaved changes. -->
+<div
+  class="overlay"
+  role="presentation"
+  onclick={(e) => {
+    if (e.target === e.currentTarget && !editing) attemptClose();
+  }}
+  use:portal
+>
   <div class="scroller">
     <div class="photo-wrap">
       <img src={memory.origUrl} alt="" class="photo" />
@@ -279,6 +288,32 @@
     max-width: 480px;
     margin: 0 auto;
     min-height: 100%;
+  }
+
+  /* Tablet and up: a centred dialog over a dimmed app, like every other
+     sheet — full-screen is the phone presentation only. (Covering a wide
+     browser window edge to edge left a 480px column in a sea of blank.) */
+  @media (min-width: 768px) {
+    .overlay {
+      background: rgba(18, 13, 22, 0.7);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      box-sizing: border-box;
+      overflow: hidden;
+    }
+
+    .scroller {
+      width: 100%;
+      margin: 0;
+      min-height: 0;
+      max-height: 100%;
+      overflow-y: auto;
+      background: var(--color-bg);
+      border: 1px solid var(--color-hairline);
+      border-radius: 20px;
+    }
   }
 
   .photo-wrap {
