@@ -220,6 +220,56 @@ export async function createLetter(db: DB, input: NewLetterInput, now: Date): Pr
   return row;
 }
 
+/** Thrown by rescheduleLetter() when the letter itself rules the change
+ *  out (as opposed to ValidationError, which is about the new date). */
+export class RescheduleError extends Error {
+  code: 'not_found' | 'not_sender' | 'already_open';
+  constructor(code: RescheduleError['code']) {
+    super(code);
+    this.name = 'RescheduleError';
+    this.code = code;
+  }
+}
+
+/**
+ * Moves a still-sealed letter's `opensAt` to another future instant. The
+ * letter stays sealed throughout — this only ever changes the day it
+ * unlocks, so it can't be used to read anything early:
+ *
+ *  - only the partner who wrote it may move it (`partnerId` is always the
+ *    authenticated session's id, never client-supplied — same rule as
+ *    createLetter()'s `fromPartner`). The recipient must not be able to
+ *    pull a letter addressed to them forward;
+ *  - a letter whose `opensAt` has already passed is open for good and
+ *    can't be re-sealed by pushing the date out again;
+ *  - the new date must be strictly after `now`, exactly as at compose
+ *    time, so "move it to a minute ago" is not an unlock either.
+ *
+ * `sealedAt` is deliberately left alone: it records when the letter was
+ * written, and the list's countdown ring measures progress from it.
+ */
+export async function rescheduleLetter(db: DB, id: number, partnerId: number, opensAt: string, now: Date): Promise<LetterRow> {
+  const [row] = await db.select().from(letter).where(eq(letter.id, id));
+  if (!row) throw new RescheduleError('not_found');
+  if (row.fromPartner !== partnerId) throw new RescheduleError('not_sender');
+  if (now.getTime() >= new Date(row.opensAt).getTime()) throw new RescheduleError('already_open');
+
+  const opensAtMs = new Date(opensAt).getTime();
+  if (Number.isNaN(opensAtMs)) {
+    throw new ValidationError('invalid_opens_at', 'opens_at must be a valid ISO datetime');
+  }
+  if (opensAtMs <= now.getTime()) {
+    throw new ValidationError('invalid_opens_at', 'opens_at must be in the future');
+  }
+
+  const [updated] = await db
+    .update(letter)
+    .set({ opensAt: new Date(opensAtMs).toISOString() })
+    .where(eq(letter.id, id))
+    .returning();
+  return updated;
+}
+
 /**
  * Whether any letter's `openedAt` falls on today's calendar date in
  * `anchorTz` — drives the dashboard's "a letter opened today" card (design

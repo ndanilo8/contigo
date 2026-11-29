@@ -8,6 +8,8 @@ import {
   listLetters,
   openedTodayFlag,
   openLetter,
+  rescheduleLetter,
+  RescheduleError,
   serializeLetter,
   ValidationError,
 } from './letters';
@@ -280,6 +282,78 @@ describe('createLetter', () => {
         new Date('2026-01-01T00:00:00.000Z'),
       ),
     ).rejects.toThrow(ValidationError);
+  });
+});
+
+describe('rescheduleLetter', () => {
+  const NOW = new Date('2025-06-01T00:00:00.000Z');
+
+  it('lets the sender move a sealed letter later, keeping sealedAt and the body untouched', async () => {
+    const db = createTestDb();
+    const { himId } = await seedPartners(db);
+    const row = await insertLetter(db, himId, { opensAt: '2026-01-01T00:00:00.000Z', body: 'secret' });
+
+    const updated = await rescheduleLetter(db, row.id, himId, '2026-03-15T00:00:00.000Z', NOW);
+    expect(updated.opensAt).toBe('2026-03-15T00:00:00.000Z');
+    expect(updated.sealedAt).toBe(row.sealedAt);
+    expect(updated.body).toBe('secret');
+    expect(updated.openedAt).toBeNull();
+  });
+
+  it('lets the sender move a sealed letter earlier, as long as it is still in the future', async () => {
+    const db = createTestDb();
+    const { himId } = await seedPartners(db);
+    const row = await insertLetter(db, himId, { opensAt: '2026-01-01T00:00:00.000Z' });
+
+    const updated = await rescheduleLetter(db, row.id, himId, '2025-06-02T00:00:00.000Z', NOW);
+    expect(updated.opensAt).toBe('2025-06-02T00:00:00.000Z');
+    // Still sealed right now — moving the date is never itself an unlock.
+    expect(serializeLetter(updated, NOW).sealed).toBe(true);
+  });
+
+  it('refuses the recipient: only the partner who wrote it can move it', async () => {
+    const db = createTestDb();
+    const { himId, herId } = await seedPartners(db);
+    const row = await insertLetter(db, himId, { opensAt: '2026-01-01T00:00:00.000Z' });
+
+    await expect(rescheduleLetter(db, row.id, herId, '2025-06-02T00:00:00.000Z', NOW)).rejects.toMatchObject({
+      name: 'RescheduleError',
+      code: 'not_sender',
+    });
+    const [after] = await listLetters(db, NOW);
+    expect(after.opensAt).toBe('2026-01-01T00:00:00.000Z');
+  });
+
+  it('refuses a letter that has already opened (no re-sealing), including exactly at opensAt', async () => {
+    const db = createTestDb();
+    const { himId } = await seedPartners(db);
+    const row = await insertLetter(db, himId, { opensAt: '2025-06-01T00:00:00.000Z' });
+
+    await expect(rescheduleLetter(db, row.id, himId, '2027-01-01T00:00:00.000Z', NOW)).rejects.toMatchObject({
+      code: 'already_open',
+    });
+  });
+
+  it('rejects a new date that is past, exactly now, or malformed', async () => {
+    const db = createTestDb();
+    const { himId } = await seedPartners(db);
+    const row = await insertLetter(db, himId, { opensAt: '2026-01-01T00:00:00.000Z' });
+
+    for (const bad of ['2025-05-31T00:00:00.000Z', NOW.toISOString(), 'not-a-date']) {
+      const err = await rescheduleLetter(db, row.id, himId, bad, NOW).catch((e) => e);
+      expect(err).toBeInstanceOf(ValidationError);
+      expect(err.code).toBe('invalid_opens_at');
+    }
+    const [after] = await listLetters(db, NOW);
+    expect(after.opensAt).toBe('2026-01-01T00:00:00.000Z');
+  });
+
+  it('reports a missing id as not_found', async () => {
+    const db = createTestDb();
+    const { himId } = await seedPartners(db);
+    const err = await rescheduleLetter(db, 999, himId, '2026-01-01T00:00:00.000Z', NOW).catch((e) => e);
+    expect(err).toBeInstanceOf(RescheduleError);
+    expect(err.code).toBe('not_found');
   });
 });
 

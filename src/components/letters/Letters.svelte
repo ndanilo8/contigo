@@ -13,7 +13,8 @@
   import LetterCard from './LetterCard.svelte';
   import Compose from './Compose.svelte';
   import SealAnimation from './SealAnimation.svelte';
-  import { daysLeft, type SerializedLetter, type UnsealedLetter } from '../../lib/letters';
+  import Reschedule from './Reschedule.svelte';
+  import { daysLeft, type SealedLetter, type SerializedLetter, type UnsealedLetter } from '../../lib/letters';
   import { nextAnnualOccurrence, isSameDate } from '../../lib/dates';
   import type { SafeCouple, SafePartner } from '../../lib/safe';
   import { t } from '../../lib/i18n';
@@ -41,6 +42,9 @@
   /** Id of the letter whose open-fetch just failed, so its row can show an
    *  inline retry hint instead of silently going nowhere. */
   let openErrorId = $state<number | null>(null);
+  /** The sealed letter (one of the logged-in partner's own) whose opening
+   *  date is being changed — see Reschedule.svelte. */
+  let rescheduling = $state<SealedLetter | null>(null);
 
   async function refresh() {
     loadError = false;
@@ -204,6 +208,7 @@
           unsealing={false}
           onTapSealed={() => tapSealed(l.id)}
           onTapUnsealed={() => {}}
+          onReschedule={() => (rescheduling = l)}
         />
       {/each}
       <div class="sealed-caption">{t.letters.sealedCaption}</div>
@@ -238,6 +243,21 @@
     title={unsealingTitle(unsealingLetter)}
     subtitle={unsealingSubtitle(unsealingLetter)}
     ondone={() => onUnsealAnimDone(unsealingLetter!.id)}
+  />
+{/if}
+
+{#if rescheduling}
+  <Reschedule
+    letter={rescheduling}
+    anchorTz={couple.anchorTz}
+    onclose={() => (rescheduling = null)}
+    onsaved={() => {
+      rescheduling = null;
+      // Refetch rather than patch in place: the new date can change the
+      // row's position (sealed rows sort soonest-first, server-side) and
+      // its days-left, both of which listLetters() owns.
+      refresh();
+    }}
   />
 {/if}
 

@@ -175,6 +175,24 @@ export const es = {
       photoUploadFailed: 'una foto no se pudo subir',
       photoUploadFailedNetwork: 'una foto no se pudo subir — revisa tu conexión',
     },
+
+    reschedule: {
+      title: 'Cambiar fecha de apertura',
+      changeAria: (p: { date: string }) => `cambiar fecha de apertura, ahora el ${p.date}`,
+      currentlyOpens: (p: { date: string }) => `ahora se abre el ${p.date}`,
+      newDateLabel: 'nueva fecha de apertura',
+      hint: 'sigue sellada — solo cambia el día en que se abre',
+      save: 'guardar nueva fecha',
+      saving: 'guardando…',
+      cancel: 'cancelar',
+      errors: {
+        invalid_opens_at: 'elige una fecha futura',
+        already_open: 'esta carta ya se abrió',
+        not_sender: 'solo quien la escribió puede cambiar su fecha',
+        not_found: 'esta carta ya no existe',
+        default: 'no se pudo cambiar la fecha — inténtalo de nuevo',
+      },
+    },
   },
 
   common: {

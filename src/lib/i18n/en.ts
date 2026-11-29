@@ -225,6 +225,26 @@ export const en = {
       photoUploadFailed: 'a photo failed to upload',
       photoUploadFailedNetwork: 'a photo failed to upload — check your connection',
     },
+
+    // Changing a sealed letter's opening date (Reschedule.svelte) — only
+    // offered to the partner who wrote the letter.
+    reschedule: {
+      title: 'Change opening date',
+      changeAria: (p: { date: string }) => `change opening date, currently ${p.date}`,
+      currentlyOpens: (p: { date: string }) => `currently opens ${p.date}`,
+      newDateLabel: 'new opening date',
+      hint: 'it stays sealed — only the day it opens moves',
+      save: 'save new date',
+      saving: 'saving…',
+      cancel: 'cancel',
+      errors: {
+        invalid_opens_at: 'pick a date in the future',
+        already_open: 'this letter has already opened',
+        not_sender: 'only the one who wrote it can change its date',
+        not_found: 'this letter no longer exists',
+        default: 'could not change the date — try again',
+      },
+    },
   },
 
   // Shared, non-namespaced strings any component may reach for (generic

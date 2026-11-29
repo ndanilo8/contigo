@@ -12,6 +12,12 @@
   // verbatim) — i.e. rose marks a letter FROM your partner, lavender marks
   // one you wrote yourself, not a fixed per-role color. Mirrored here via
   // `letter.fromPartner === me.id`.
+  //
+  // A sealed letter YOU wrote shows its opening date as a small button
+  // (pencil chip) that opens Reschedule.svelte — the only thing about a
+  // sealed letter anyone can change, and only its author (server-enforced:
+  // src/lib/letters.ts rescheduleLetter()). The rest of the row still just
+  // shakes: the date can move, the letter stays shut.
   import type { SealedLetter, SerializedLetter } from '../../lib/letters';
   import type { SafePartner } from '../../lib/safe';
   import { wallClock } from '../../lib/dates';
@@ -32,9 +38,11 @@
     unsealing: boolean;
     onTapSealed: () => void;
     onTapUnsealed: () => void;
+    /** Tapped the date chip on a sealed letter the logged-in partner wrote. */
+    onReschedule?: () => void;
   }
 
-  const { letter, me, partners, anchorTz, now, expanded, shaking, unsealing, onTapSealed, onTapUnsealed }: Props =
+  const { letter, me, partners, anchorTz, now, expanded, shaking, unsealing, onTapSealed, onTapUnsealed, onReschedule }: Props =
     $props();
 
   const fromMe = $derived(letter.fromPartner === me.id);
@@ -80,41 +88,58 @@
 </script>
 
 {#if letter.sealed}
-  <button
-    type="button"
-    class="row row--sealed"
-    class:row--shaking={shaking}
-    onclick={onTapSealed}
-    aria-label={t.letters.sealedAriaLabel({ title: letter.title, daysLeft: letter.daysLeft, opensOn: dateLabel(letter.opensAt) })}
-  >
-    <span class="ring" style="width:40px;height:40px">
-      <svg width="40" height="40" viewBox="0 0 44 44">
-        <circle cx="22" cy="22" r={R} fill="none" stroke="rgba(243,233,241,.09)" stroke-width="3" />
-        <circle
-          cx="22"
-          cy="22"
-          r={R}
-          fill="none"
-          stroke={ringVar}
-          stroke-width="3"
-          stroke-linecap="round"
-          stroke-dasharray="{progress * CIRC} {CIRC}"
-          transform="rotate(-90 22 22)"
-        />
-      </svg>
-      <!-- The ring's "Nd" is already restated in the button's own
-           aria-label (with full "N days left" wording), so this stays
-           aria-hidden rather than doubling up for screen readers. -->
-      <span class="ring-label nums" style="color:{ringVar}" aria-hidden="true">{letter.daysLeft}d</span>
-    </span>
-    <span class="body">
-      <span class="title">{letter.title}</span>
-      <span class="sub"
-        >{t.letters.fromLabel({ name: fromName })}{#if letter.photoCount > 0}{' · '}{t.letters.photoCount({ n: letter.photoCount })}{/if}</span
+  <div class="row row--sealed" class:row--shaking={shaking}>
+    <button
+      type="button"
+      class="row-main"
+      onclick={onTapSealed}
+      aria-label={t.letters.sealedAriaLabel({ title: letter.title, daysLeft: letter.daysLeft, opensOn: dateLabel(letter.opensAt) })}
+    >
+      <span class="ring" style="width:40px;height:40px">
+        <svg width="40" height="40" viewBox="0 0 44 44">
+          <circle cx="22" cy="22" r={R} fill="none" stroke="rgba(243,233,241,.09)" stroke-width="3" />
+          <circle
+            cx="22"
+            cy="22"
+            r={R}
+            fill="none"
+            stroke={ringVar}
+            stroke-width="3"
+            stroke-linecap="round"
+            stroke-dasharray="{progress * CIRC} {CIRC}"
+            transform="rotate(-90 22 22)"
+          />
+        </svg>
+        <!-- The ring's "Nd" is already restated in the button's own
+             aria-label (with full "N days left" wording), so this stays
+             aria-hidden rather than doubling up for screen readers. -->
+        <span class="ring-label nums" style="color:{ringVar}" aria-hidden="true">{letter.daysLeft}d</span>
+      </span>
+      <span class="body">
+        <span class="title">{letter.title}</span>
+        <span class="sub"
+          >{t.letters.fromLabel({ name: fromName })}{#if letter.photoCount > 0}{' · '}{t.letters.photoCount({ n: letter.photoCount })}{/if}</span
+        >
+      </span>
+      {#if !(fromMe && onReschedule)}
+        <span class="date nums">{dateLabel(letter.opensAt)}</span>
+      {/if}
+    </button>
+    {#if fromMe && onReschedule}
+      <button
+        type="button"
+        class="date date--edit nums"
+        onclick={onReschedule}
+        aria-label={t.letters.reschedule.changeAria({ date: dateLabel(letter.opensAt) })}
       >
-    </span>
-    <span class="date nums">{dateLabel(letter.opensAt)}</span>
-  </button>
+        {dateLabel(letter.opensAt)}
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 20h9" />
+          <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
+        </svg>
+      </button>
+    {/if}
+  </div>
 {:else if unsealing}
   <div class="row row--unsealing" aria-live="polite">
     <span class="unseal-icon">
@@ -179,6 +204,24 @@
 
   .row--shaking {
     animation: shake var(--motion-shake-duration) ease;
+  }
+
+  /* The sealed row is a plain box holding two buttons side by side (the
+     row itself, and — on your own letters — the date chip), since a
+     button can't contain another button. `.row-main` carries what the
+     whole row used to: the tap-to-shake target and its layout. */
+  .row-main {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    background: none;
+    border: none;
+    padding: 0;
+    text-align: left;
+    font-family: var(--font-family-base);
+    cursor: pointer;
   }
 
   .row--opened {
@@ -251,6 +294,24 @@
     font-size: 10px;
     color: var(--color-text-muted);
     flex: none;
+  }
+
+  .date--edit {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(243, 233, 241, 0.05);
+    border: 1px solid var(--color-hairline);
+    border-radius: var(--radius-pill);
+    padding: 6px 10px;
+    color: var(--color-text-secondary);
+    font-family: var(--font-family-base);
+    cursor: pointer;
+  }
+
+  .date--edit:hover {
+    color: var(--color-text);
+    border-color: var(--color-lavender-border-strong);
   }
 
   .detail {
