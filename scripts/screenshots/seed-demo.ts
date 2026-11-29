@@ -7,8 +7,8 @@
 //
 // Nothing here reads `.env` or touches data/contigo.db: `dbPath` is the
 // scratch file from infra.ts and the server's env already shadows R2_* with
-// the ephemeral MinIO. As a belt-and-braces check, the first upload is
-// HEAD-ed in the MinIO bucket before anything else is seeded.
+// the ephemeral local store. As a belt-and-braces check, the first upload is
+// HEAD-ed in that store's bucket before anything else is seeded.
 import Database from 'better-sqlite3';
 import { drizzle } from 'drizzle-orm/better-sqlite3';
 import { eq } from 'drizzle-orm';
@@ -109,7 +109,7 @@ export async function seedDemo(dbPath: string, now: Date): Promise<DemoFacts> {
     const i = photoIndex++;
     const { data } = await upload<Upload>('/api/upload', await photoJpeg(label, i, orient), `${label.toLowerCase()}-${i}.jpg`);
     if (i === 0 && !(await objectExists(data.key))) {
-      throw new Error('REFUSING: uploads are not landing in MinIO');
+      throw new Error('REFUSING: uploads are not landing in the local S3 store');
     }
     return data;
   };

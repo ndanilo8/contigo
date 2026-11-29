@@ -123,7 +123,7 @@ The supported setup is Docker behind a Cloudflare tunnel on a home server. No po
 | `R2_BUCKET` | For photos | Bucket name (default `contigo`). |
 | `R2_ACCESS_KEY_ID` | For photos | R2 access key. |
 | `R2_SECRET_ACCESS_KEY` | For photos | R2 secret key. |
-| `R2_FORCE_PATH_STYLE` | No | Bare-metal / `pnpm screenshots` only: `1` makes the S3 client use path-style URLs for a local store such as MinIO. Not forwarded by the compose file; leave unset for real R2. |
+| `R2_FORCE_PATH_STYLE` | No | Bare-metal / `pnpm screenshots` only: `1` makes the S3 client use path-style URLs for a local store such as RustFS. Not forwarded by the compose file; leave unset for real R2. |
 | `PUBLIC_SITE_URL` | Yes | The origin you deploy at, no trailing slash. Used only to build the absolute `og:image` URL for link previews. Set it before the first build. |
 
 The app starts without R2 credentials; photo upload is simply unavailable until they are set.

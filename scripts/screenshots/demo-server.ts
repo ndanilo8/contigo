@@ -1,5 +1,5 @@
 // `pnpm demo` — stand up the screenshot pipeline's fictional demo instance
-// (ephemeral MinIO + scratch SQLite + `astro dev` with HMR) and keep it
+// (ephemeral local S3 store + scratch SQLite + `astro dev` with HMR) and keep it
 // running until Ctrl-C, so UI work can be checked against the exact data
 // the README screenshots use. Nothing here touches the owner's .env bucket
 // or data/contigo.db (same guards as capture.ts). Optional: pass an ISO
@@ -19,7 +19,7 @@ async function main() {
   const cleanup = () =>
     (cleaning ??= (async () => {
       if (server) await infra.stopServer(server);
-      infra.stopMinio();
+      infra.stopStore();
       infra.cleanupDir(dir);
     })());
   for (const sig of ['SIGINT', 'SIGTERM'] as const) {
@@ -30,8 +30,8 @@ async function main() {
     });
   }
   try {
-    infra.startMinio();
-    await infra.waitForMinioAndCreateBucket();
+    infra.startStore();
+    await infra.waitForStoreAndCreateBucket();
     infra.migrate(db);
     server = await infra.startServer(db);
     const facts = await seedDemo(db, new Date());

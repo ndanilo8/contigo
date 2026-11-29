@@ -1,5 +1,5 @@
 // `pnpm screenshots` — produces the README assets in .github/readme/ from a
-// real `astro dev` against a scratch DB + ephemeral MinIO (infra.ts) seeded
+// real `astro dev` against a scratch DB + ephemeral local S3 store (infra.ts) seeded
 // with fictional demo data (seed-demo.ts). Every shot is a named function
 // below; main() runs them in order and ALWAYS tears the environment down
 // (finally + SIGINT/SIGTERM), because the detached astro child would
@@ -298,7 +298,7 @@ async function main(): Promise<void> {
   const cleanup = () => (cleaning ??= (async () => {
     try { await browser?.close(); } catch {}
     if (server) await infra.stopServer(server);
-    infra.stopMinio();
+    infra.stopStore();
     infra.cleanupDir(dir);
   })());
   const onSignal = (sig: NodeJS.Signals) => {
@@ -312,8 +312,8 @@ async function main(): Promise<void> {
   process.on('SIGTERM', onSignal);
 
   try {
-    infra.startMinio();
-    await infra.waitForMinioAndCreateBucket();
+    infra.startStore();
+    await infra.waitForStoreAndCreateBucket();
     infra.migrate(db);
     server = await infra.startServer(db);
     // Playwright's own signal handlers would close the browser and

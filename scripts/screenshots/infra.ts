@@ -1,14 +1,19 @@
 // Environment for `pnpm screenshots` (scripts/screenshots/capture.ts): an
-// ephemeral MinIO container standing in for R2, a scratch SQLite DB with
+// ephemeral RustFS container standing in for R2, a scratch SQLite DB with
 // migrations applied, and an `astro dev` process whose env SHADOWS the
 // owner's real `.env` (R2_* via astro:env's process.env fallback,
 // DATABASE_PATH via src/db/config.ts). Nothing here reads `.env` values or
 // touches data/contigo.db — migrate() asserts the latter.
 //
-// Cleanup contract: callers MUST run stopServer/stopMinio/cleanupDir in a
+// Cleanup contract: callers MUST run stopServer/stopStore/cleanupDir in a
 // `finally` and on SIGINT/SIGTERM — the detached astro child does not
 // receive the terminal's Ctrl-C, so an unhandled exit leaves it (and the
-// MinIO container) running.
+// storage container) running.
+//
+// The local S3 store is RustFS (github.com/rustfs/rustfs, Apache-2.0). It
+// was MinIO until MinIO withdrew its public Docker images; everything
+// outside startStore() only speaks S3, so swapping the server again means
+// changing that one function. Names here say "store", not the product.
 import { spawn, execFileSync, type ChildProcess } from 'node:child_process';
 import { mkdtempSync, rmSync, statSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -17,11 +22,20 @@ import { S3Client, CreateBucketCommand, HeadObjectCommand } from '@aws-sdk/clien
 
 export const PORT = 4399;
 export const BASE = `http://127.0.0.1:${PORT}`;
-export const MINIO_PORT = 9399;
-export const MINIO_NAME = 'contigo-screenshots-minio';
+export const STORE_PORT = 9399;
+export const STORE_NAME = 'contigo-screenshots-s3';
 export const BUCKET = 'contigo-demo';
-const MINIO_USER = 'contigo';
-const MINIO_PASS = 'contigo-demo-secret';
+// Pinned, not `latest`: a demo/screenshot run should not change behaviour
+// because the storage server shipped a release that morning.
+const STORE_IMAGE = 'rustfs/rustfs:1.0.7';
+const STORE_USER = 'contigo';
+const STORE_PASS = 'contigo-demo-secret';
+// The app's S3 client is hardcoded to region 'auto' (what Cloudflare R2
+// expects — src/lib/r2.ts) and this file's own client mirrors it. RustFS
+// checks the region a bucket is created in against its own, so it has to
+// be told to be 'auto' too; without this CreateBucket fails with
+// InvalidLocationConstraint.
+const STORE_REGION = 'auto';
 
 /** Repo root — every child process runs from here regardless of the caller's cwd. */
 const ROOT = resolve(import.meta.dirname, '../..');
@@ -30,27 +44,30 @@ export function scratchDir(): string {
   return mkdtempSync(join(tmpdir(), 'contigo-shots-'));
 }
 
-export function startMinio(): void {
-  try { execFileSync('docker', ['rm', '-f', MINIO_NAME], { stdio: 'ignore' }); } catch {}
-  execFileSync('docker', ['run', '-d', '--rm', '--name', MINIO_NAME,
-    '-p', `127.0.0.1:${MINIO_PORT}:9000`,
-    '-e', `MINIO_ROOT_USER=${MINIO_USER}`, '-e', `MINIO_ROOT_PASSWORD=${MINIO_PASS}`,
-    'minio/minio', 'server', '/data'], { stdio: 'inherit' });
+export function startStore(): void {
+  try { execFileSync('docker', ['rm', '-f', STORE_NAME], { stdio: 'ignore' }); } catch {}
+  // No volume: objects live in the container's own filesystem and vanish
+  // with it (`--rm`), which is exactly the lifetime a demo run wants.
+  execFileSync('docker', ['run', '-d', '--rm', '--name', STORE_NAME,
+    '-p', `127.0.0.1:${STORE_PORT}:9000`,
+    '-e', `RUSTFS_ACCESS_KEY=${STORE_USER}`, '-e', `RUSTFS_SECRET_KEY=${STORE_PASS}`,
+    '-e', `RUSTFS_REGION=${STORE_REGION}`,
+    STORE_IMAGE], { stdio: 'inherit' });
 }
 
-export function stopMinio(): void {
-  try { execFileSync('docker', ['rm', '-f', MINIO_NAME], { stdio: 'ignore' }); } catch {}
+export function stopStore(): void {
+  try { execFileSync('docker', ['rm', '-f', STORE_NAME], { stdio: 'ignore' }); } catch {}
 }
 
-export function minioClient(): S3Client {
+export function storeClient(): S3Client {
   return new S3Client({
-    endpoint: `http://127.0.0.1:${MINIO_PORT}`, region: 'auto', forcePathStyle: true,
-    credentials: { accessKeyId: MINIO_USER, secretAccessKey: MINIO_PASS },
+    endpoint: `http://127.0.0.1:${STORE_PORT}`, region: STORE_REGION, forcePathStyle: true,
+    credentials: { accessKeyId: STORE_USER, secretAccessKey: STORE_PASS },
   });
 }
 
-export async function waitForMinioAndCreateBucket(): Promise<void> {
-  const s3 = minioClient();
+export async function waitForStoreAndCreateBucket(): Promise<void> {
+  const s3 = storeClient();
   for (let i = 0; i < 60; i++) {
     try { await s3.send(new CreateBucketCommand({ Bucket: BUCKET })); return; }
     catch (e: unknown) {
@@ -58,12 +75,12 @@ export async function waitForMinioAndCreateBucket(): Promise<void> {
       await new Promise((r) => setTimeout(r, 500));
     }
   }
-  throw new Error('MinIO did not come up');
+  throw new Error('local S3 store (RustFS) did not come up');
 }
 
-/** True when `key` exists in the demo bucket — used to assert the app is really writing to MinIO, not the owner's R2. */
+/** True when `key` exists in the demo bucket — used to assert the app is really writing to the local store, not the owner's R2. */
 export async function objectExists(key: string): Promise<boolean> {
-  try { await minioClient().send(new HeadObjectCommand({ Bucket: BUCKET, Key: key })); return true; }
+  try { await storeClient().send(new HeadObjectCommand({ Bucket: BUCKET, Key: key })); return true; }
   catch { return false; }
 }
 
@@ -73,10 +90,10 @@ export function appEnv(dbPath: string, fakeNow?: string): NodeJS.ProcessEnv {
     ...process.env,
     NODE_ENV: 'development',
     DATABASE_PATH: dbPath,
-    R2_ENDPOINT: `http://127.0.0.1:${MINIO_PORT}`,
+    R2_ENDPOINT: `http://127.0.0.1:${STORE_PORT}`,
     R2_BUCKET: BUCKET,
-    R2_ACCESS_KEY_ID: MINIO_USER,
-    R2_SECRET_ACCESS_KEY: MINIO_PASS,
+    R2_ACCESS_KEY_ID: STORE_USER,
+    R2_SECRET_ACCESS_KEY: STORE_PASS,
     R2_FORCE_PATH_STYLE: '1',
     PUBLIC_SITE_URL: BASE,
     // Astro 7 daemonises `astro dev` when it detects an AI-agent shell
