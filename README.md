@@ -180,5 +180,6 @@ Third-party pieces keep their own licenses and terms:
 - [Meteocons](https://github.com/basmilius/weather-icons) weather icons (MIT)
 - [world-atlas](https://github.com/topojson/world-atlas) TopoJSON map data
 - [Open-Meteo](https://open-meteo.com/) weather API
+- [Photon](https://photon.komoot.io/) and [Nominatim](https://nominatim.org/) place lookups, built on data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors
 - [Spotify oEmbed](https://developer.spotify.com/documentation/embeds/reference/oembed) for song metadata
 - [Manrope](https://github.com/sharanda/manrope) typeface (OFL)
