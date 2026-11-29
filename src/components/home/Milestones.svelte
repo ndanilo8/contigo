@@ -3,13 +3,11 @@
   // "Milestones"; design_handoff_contigo/Contigo Mockups.dc.html #3c
   // "our milestones" is the canonical mobile card (grepped verbatim:
   // header copy, 54px circles, TOGETHER/ENGAGED/MARRIED labels, "soon"
-  // pill, the 32%-lit progress bar). #2b's "HITOS" card is the same
-  // widget compacted for the desktop left column (24px circles, tighter
-  // type) — English labels stay English there too (not "JUNTOS" etc.):
-  // #2b is the Spanish-copy turn of the whole dashboard, same reason
-  // CountdownCards keeps "REUNION"/"ANNIVERSARY" instead of that turn's
-  // "REENCUENTRO"/"ANIVERSARIO". #1i is the amber palette this superseded
-  // (task brief: "rose/lavender palette from 3c wins") — not used here.
+  // pill, the 32%-lit progress bar). The same card is used at every
+  // width: on desktop it sits in Home.svelte's phone-width card column,
+  // so #2b's compacted "HITOS" variant (24px circles for a 320px column)
+  // is not needed. #1i is the amber palette this superseded (task brief:
+  // "rose/lavender palette from 3c wins") — not used here.
   //
   // Tap ANY station -> MilestoneDetail: a lit one opens the #3d detail
   // view, an unlit one opens its "set it" form (date required, photo/
@@ -165,10 +163,6 @@
     border-radius: var(--radius-card-lg);
     padding: 20px 22px;
     box-sizing: border-box;
-    /* Desktop's 24px circles (set below) need a smaller station gap and
-       photo-fill padding than mobile's 54px ones; both read off this one
-       custom property instead of duplicating every dot rule per
-       breakpoint. */
     --dot-size: 54px;
   }
 
@@ -260,55 +254,5 @@
     height: 3px;
     border-radius: 2px;
     margin: 18px 0 0;
-  }
-
-  @media (min-width: 1200px) {
-    .milestones {
-      border-radius: var(--radius-card);
-      padding: 14px 16px 15px;
-      --dot-size: 24px;
-    }
-
-    .header {
-      font-size: 9px;
-      letter-spacing: var(--tracking-label);
-      margin-bottom: 13px;
-    }
-
-    .stations {
-      align-items: flex-start;
-    }
-
-    .station {
-      gap: 7px;
-    }
-
-    /* #2b's compact circles are too small to legibly show the dashed
-       "unset" icon (24px vs. #3c's 54px) — the mockup itself omits it at
-       this size, empty dashed ring only. */
-    .dot-icon {
-      display: none;
-    }
-
-    .kind-label {
-      font-size: 9.5px;
-      letter-spacing: 0.06em;
-    }
-
-    .date-label {
-      font-size: 8.5px;
-    }
-
-    .soon-pill {
-      padding: 2px 8px;
-    }
-
-    .dot--lit {
-      box-shadow: 0 0 16px rgba(180, 154, 232, 0.6), inset 0 -2px 4px rgba(0, 0, 0, 0.3);
-    }
-
-    .progress {
-      margin-top: 14px;
-    }
   }
 </style>

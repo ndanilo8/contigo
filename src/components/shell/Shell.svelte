@@ -180,7 +180,7 @@
   const trackX = $derived(-activeIndex * viewportWidth + (dragging ? dragDeltaX : 0));
 </script>
 
-<div class="shell">
+<div class="shell app-window">
   <Header {me} {couple} {partners} active={activeTab} onselect={selectTab} />
 
   <div class="dots" aria-hidden="true">
@@ -274,6 +274,9 @@
     height: 100dvh;
     background: var(--color-bg);
     overflow: hidden;
+    /* At >=1200px the global `.app-window` class on this element
+       (styles/tokens.css) turns it into the centred desktop window; the
+       rules above are the phone/tablet full-screen behaviour. */
   }
 
   .dots {

@@ -13,9 +13,11 @@
   // row's "›" is just an affordance hint, no sub-screen shown) — the
   // inline row -> form editing below is this task's own house-style
   // choice, same idiom as MilestoneDetail's date/words editing and
-  // Profile's sibling panes (Compose, AddMemory, ...). Desktop: #4b is
-  // mobile-only, centered at wider viewports (profile.astro's own
-  // `.profile-shell`), matching /login and /setup.
+  // Profile's sibling panes (Compose, AddMemory, ...). #4b is a phone
+  // design; from tablet width up the same cards are laid out in two
+  // columns, and at desktop width the page sits in the same centred
+  // window as the app shell (styles/tokens.css `.app-window`, applied in
+  // profile.astro) with its top bar where the shell's header is.
   import AvatarPicker from './setup/AvatarPicker.svelte';
   import CityPicker from './CityPicker.svelte';
   import { wallClock } from '../lib/dates';
@@ -253,12 +255,15 @@
         <span class="back-label">{t.profile.back}</span>
       </a>
       <img src="/logo.svg" alt={t.brand.name} class="logo" />
+      <span class="wordmark" aria-hidden="true">{t.brand.name}</span>
     </div>
     <a href="/" class="avatar-link" aria-label={t.profile.back}>
       <img src={me.avatarUrl} alt={me.name} class="avatar avatar--sm {ringClass}" />
     </a>
   </div>
 
+  <div class="content">
+  <div class="col">
   <div class="hero card">
     <div class="hero-avatar-wrap">
       <AvatarPicker
@@ -359,6 +364,9 @@
     {/if}
   </div>
 
+  </div>
+
+  <div class="col">
   <div class="card">
     <div class="card-label">{t.profile.preferences}</div>
     <div class="row row--last">
@@ -422,11 +430,16 @@
     </div>
   </div>
 
+  </div>
+
+  <div class="foot">
   {#if saveError}<div class="error error--center">{saveError}</div>{/if}
 
   <button type="button" class="sign-out" onclick={signOut} disabled={signingOut}>
     {signingOut ? t.profile.signingOut : t.profile.signOut}
   </button>
+  </div>
+  </div>
 </div>
 
 <style>
@@ -439,6 +452,19 @@
     gap: 12px;
     padding: 4px 16px 16px;
     font-family: var(--font-family-base);
+  }
+
+  /* Phone: these three wrappers dissolve, so every card is a direct item
+     of `.profile`'s single flex column exactly as #4b stacks them. They
+     only become boxes in the two-column layout below. */
+  .content,
+  .col,
+  .foot {
+    display: contents;
+  }
+
+  .wordmark {
+    display: none;
   }
 
   .topbar {
@@ -760,5 +786,77 @@
 
   .hero-avatar-wrap :global(.avatar-picker) {
     gap: 0;
+  }
+
+  /* ---- tablet and up: two columns of cards, centred in the page ---- */
+  @media (min-width: 768px) {
+    .profile {
+      width: 100%;
+      min-height: 100%;
+      padding: 0;
+      gap: 0;
+    }
+
+    .topbar {
+      padding: 18px 20px 0;
+    }
+
+    .content {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      align-items: start;
+      width: 100%;
+      max-width: 840px;
+      box-sizing: border-box;
+      padding: 24px 32px 28px;
+      /* Auto margins in a flex column: centred on both axes while there is
+         room, and pinned to the top (never clipped) once there isn't. */
+      margin: auto;
+    }
+
+    .col {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      min-width: 0;
+    }
+
+    .foot {
+      grid-column: 1 / -1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+  }
+
+  /* ---- desktop: inside the app window, top bar aligned with the shell's
+     header (Header.svelte `.header--desktop`: 24px/32px, wordmark left,
+     32px avatar right) so entering/leaving the profile doesn't move the
+     chrome ---- */
+  @media (min-width: 1200px) {
+    .profile {
+      height: 100%;
+      min-height: 0;
+      overflow-y: auto;
+    }
+
+    .topbar {
+      padding: 24px 32px 0;
+    }
+
+    .logo {
+      display: none;
+    }
+
+    .wordmark {
+      display: inline;
+      font-weight: var(--font-weight-black);
+      font-size: 17px;
+      letter-spacing: 0.22em;
+      color: var(--color-text);
+      margin-left: 8px;
+    }
   }
 </style>

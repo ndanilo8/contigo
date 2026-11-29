@@ -25,20 +25,37 @@ const safeCouple: SafeCouple = {
 ---
 
 <Base title="Contigo · profile">
-  <main class="profile-shell">
+  <main class="profile-shell app-window">
     <Profile client:load me={safeMe} partners={safePartners} couple={safeCouple} />
   </main>
 </Base>
 
 <style>
-  /* Design #4b is mobile-only (390px card) — house convention (matches
-     /login, /setup) is to center the mobile layout at wider viewports
-     rather than build a separate desktop composition. */
+  /* Same surface colour as the app shell (--color-bg, not the darker
+     page background) so opening the profile from the header avatar reads
+     as the same app, not a different page. Phone: design #4b's single
+     390px column. Wider layouts live in Profile.svelte; at >=1200px the
+     global `.app-window` class (styles/tokens.css) makes this the same
+     centred window the shell uses. */
   .profile-shell {
     min-height: 100vh;
+    min-height: 100dvh;
     display: flex;
     justify-content: center;
     padding: 0 0 40px;
     box-sizing: border-box;
+    background: var(--color-bg);
+  }
+
+  @media (min-width: 768px) {
+    .profile-shell {
+      padding: 0;
+    }
+  }
+
+  @media (min-width: 1200px) {
+    .profile-shell {
+      min-height: 0;
+    }
   }
 </style>

@@ -386,8 +386,10 @@
     /* The mobile stacking gap (group-label--spaced, below) only makes
        sense within a single flowing column; in the grid every column's
        label is its own first item, so it must NOT carry that extra
-       offset or the three columns' rows stop lining up. */
-    .group-label--spaced {
+       offset or the three columns' rows stop lining up. (`.groups`
+       prefix: the base rule is declared further down this file, so an
+       equal-specificity selector here would lose to it.) */
+    .groups .group-label--spaced {
       margin-top: 0;
     }
   }

@@ -69,6 +69,14 @@
      content edges. */
   --content-max-width: 1280px;
 
+  /* Desktop app window (see `.app-window` below): the app is a fixed-size
+     panel centred in the browser, not a sheet stretched over it. Width is
+     --content-max-width; this caps the height. 880 is the tallest the home
+     dashboard's card column needs (all five cards, no scrolling) — past
+     that, extra height was only ever blank space under the content. */
+  --window-max-height: 880px;
+  --window-radius: 22px;
+
   /* ---------------------------------------------------------------------
    * Radii
    * ------------------------------------------------------------------- */
@@ -149,6 +157,39 @@
   letter-spacing: var(--tracking-label);
   text-transform: uppercase;
   color: var(--color-text-secondary);
+}
+
+/* Desktop app window. Every full-screen surface (the shell, the profile
+   page) carries this class so they all occupy the SAME centred box at
+   >=1200px — moving between them changes the content, not the frame. On a
+   viewport smaller than the caps in either direction it simply fills that
+   direction edge to edge, which is the phone/tablet behaviour unchanged.
+   `position: fixed; inset: 0; margin: auto` centres a box of definite
+   size on both axes without requiring anything of <body>'s own layout
+   (which /login and /setup also share). */
+@media (min-width: 1200px) {
+  .app-window {
+    position: fixed;
+    inset: 0;
+    margin: auto;
+    width: 100%;
+    max-width: var(--content-max-width);
+    height: 100dvh;
+    max-height: var(--window-max-height);
+    box-sizing: border-box;
+    background: var(--color-bg);
+    border: 1px solid var(--color-hairline);
+    overflow: hidden;
+  }
+}
+
+/* Rounded corners + lift only once the window actually floats (viewport
+   larger than both caps); flush against a viewport edge it stays square. */
+@media (min-width: 1296px) and (min-height: 896px) {
+  .app-window {
+    border-radius: var(--window-radius);
+    box-shadow: 0 30px 80px rgba(0, 0, 0, 0.35);
+  }
 }
 
 /* ---------------------------------------------------------------------
