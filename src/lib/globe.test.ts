@@ -126,3 +126,62 @@ describe('computeGlobe', () => {
     expect(a).toEqual(b);
   });
 });
+
+// Framing: the view must follow the couple's own coordinates at any
+// container size, not one fixed extent.
+describe('computeGlobe framing', () => {
+  const at = (p: SafePartner, city: string, lat: number, lng: number): SafePartner => ({ ...p, city, lat, lng });
+  const SIZES: [number, number, number][] = [
+    [390, 280, 58], // phone, counter card overlapping the bottom
+    [1024, 280, 58], // tablet landscape, same stacked layout
+    [820, 740, 0], // desktop globe panel
+  ];
+  const COUPLES: [string, SafePartner, SafePartner][] = [
+    ['same continent', at(HIM, 'Madrid', 40.4168, -3.7038), at(HER, 'Rome', 41.9028, 12.4964)],
+    ['north-south', at(HIM, 'Oslo', 59.9139, 10.7522), at(HER, 'Cape Town', -33.9249, 18.4241)],
+    ['across an ocean', at(HIM, 'Lisbon', 38.722, -9.139), at(HER, 'São Paulo', -23.5505, -46.6333)],
+    ['other side of the world', at(HIM, 'Lisbon', 38.722, -9.139), at(HER, 'Tokyo', 35.6762, 139.6503)],
+    ['across the antimeridian', at(HIM, 'Auckland', -36.8485, 174.7633), at(HER, 'Honolulu', 21.3069, -157.8583)],
+    ['neighbouring towns', at(HIM, 'Madrid', 40.4168, -3.7038), at(HER, 'Alcalá', 40.482, -3.3635)],
+    ['same city', at(HIM, 'Madrid', 40.4168, -3.7038), at(HER, 'Madrid', 40.4168, -3.7038)],
+  ];
+
+  for (const [name, him, her] of COUPLES) {
+    for (const [w, h, padBottom] of SIZES) {
+      it(`${name} @ ${w}x${h}: both avatars fully inside the visible area, not overlapping`, () => {
+        const model = computeGlobe([him, her], undefined, w, h, padBottom);
+        const [a, b] = model.nodes;
+        for (const n of [a, b]) {
+          const outer = n.r + 3.5;
+          expect(Number.isFinite(n.cx) && Number.isFinite(n.cy)).toBe(true);
+          expect(n.cx - outer).toBeGreaterThanOrEqual(0);
+          expect(n.cx + outer).toBeLessThanOrEqual(w);
+          expect(n.cy - outer).toBeGreaterThanOrEqual(0);
+          expect(n.cy + outer).toBeLessThanOrEqual(h - padBottom);
+        }
+        expect(Math.hypot(b.cx - a.cx, b.cy - a.cy)).toBeGreaterThanOrEqual(2 * (a.r + 3.5));
+        expect(model.landPath).not.toContain('NaN');
+        expect(model.hearts.length).toBeLessThanOrEqual(27);
+      });
+    }
+  }
+
+  it('zooms in on a nearby couple instead of leaving them as two touching dots', () => {
+    // Madrid-Rome in the stacked layout's short, wide strip: the old fixed
+    // extent drew them ~50px apart (rings overlapping); the zoom ceiling
+    // (MAX_SCALE) now puts them ~280px apart.
+    const [, him, her] = COUPLES[0];
+    const model = computeGlobe([him, her], undefined, 1024, 280, 58);
+    const [a, b] = model.nodes;
+    expect(Math.abs(b.cx - a.cx)).toBeGreaterThan(200);
+  });
+
+  it('crops avatars to a centred square exactly covering the ring', () => {
+    const model = computeGlobe(PARTNERS, undefined, W, H);
+    for (const n of model.nodes) {
+      expect(n.imgSize).toBe(n.r * 2);
+      expect(n.imgX).toBe(n.cx - n.r);
+      expect(n.imgY).toBe(n.cy - n.r);
+    }
+  });
+});

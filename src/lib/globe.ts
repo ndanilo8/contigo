@@ -1,7 +1,10 @@
-// Pure geo math for the Home dashboard's globe (Task 11). Ported verbatim
-// from design_handoff_contigo/Contigo Prototype.dc.html's `drawGlobe()`
+// Pure geo math for the Home dashboard's globe (Task 11). Ported from
+// design_handoff_contigo/Contigo Prototype.dc.html's `drawGlobe()`
 // (Component class, lines ~273-322) — same projection, same great-circle
-// sampling/clearance/heart-spacing constants, same avatar-node crop math.
+// sampling/clearance/heart-spacing constants. Two deliberate departures,
+// both because the prototype only ever drew its own sample couple: the
+// view is fitted to the two partners' actual coordinates (see
+// computeGlobe's doc comment), and avatars get a plain centred crop.
 // Kept here (not inline in Globe.svelte) so the arithmetic is unit-testable
 // without mounting a component, and so Globe.svelte only has to turn
 // already-computed numbers into markup.
@@ -91,14 +94,13 @@ function countryContaining(point: [number, number]): ExtendedFeature | undefined
 // the design handoff's own sample couple. Both partners landing in
 // the same country highlights it once (Set, keyed by topology id).
 function homeCountriesFor(A: [number, number], B: [number, number]): ExtendedFeature[] {
-	const seen = new Set<string>();
+	// Deduped by object identity, not topology id: a few features in the
+	// 110m file (Kosovo, N. Cyprus, Somaliland) carry no id at all, and
+	// keying on it silently skipped their highlight.
 	const result: ExtendedFeature[] = [];
 	for (const p of [A, B]) {
 		const f = countryContaining(p);
-		if (f && typeof f.id === 'string' && !seen.has(f.id)) {
-			seen.add(f.id);
-			result.push(f);
-		}
+		if (f && !result.includes(f)) result.push(f);
 	}
 	return result;
 }
@@ -116,25 +118,32 @@ function memoizedHomeCountries(A: [number, number], B: [number, number]): Extend
 	return homes;
 }
 
-const RING_RADIUS = 15;
-// clearance = ring radius(15) + the ring circles' own radius offset(3.5) +
-// a 9px gap, each side — drawGlobe()'s literal `clear=15+3.5+9`.
-const CLEARANCE_PX = RING_RADIUS + 3.5 + 9;
+// Avatar ring radius scales with the container (15px on the phone-sized
+// globe the prototype was drawn for, up to 24px on the desktop one) so the
+// two faces don't shrink to dots on a large map.
+const RING_RADIUS_MIN = 15;
+const RING_RADIUS_MAX = 24;
+// Gap between a ring's outer stroke (radius + 3.5) and the first/last
+// heart — drawGlobe()'s literal `clear=15+3.5+9`.
+const RING_STROKE_OFFSET = 3.5;
+const HEART_GAP_PX = 9;
 const HEART_SCALE = 0.2;
 const HEART_SPACING_PX = 20;
+// Long arcs (wide desktop globe, far-apart cities) would otherwise chain
+// 40+ hearts; past this they spread out instead of multiplying.
+const MAX_HEARTS = 26;
 const ARC_SAMPLES = 200;
 const EARTH_RADIUS_KM = 6371;
 // geoDistance is in radians; drawGlobe()'s literal `vis` cutoff (~π/2 —
 // one quarter-circumference — is the visible-hemisphere boundary around
 // the projection's rotation center).
 const VISIBLE_RADIANS = 1.5707;
-
-const AVATAR_FOCAL: Record<Role, [number, number]> = {
-	// object-position equivalents — README §Assets: "his: object-position
-	// 30% 32%; hers: 50% 30%" — same fx/fy drawGlobe()'s node(...) passes.
-	him: [0.3, 0.32],
-	her: [0.5, 0.3],
-};
+// Zoom ceiling, in projection scale (px per radian of arc): past this the
+// 110m-resolution coastline reads as a few straight edges, and two cities
+// a few km apart would otherwise "fit" at an absurd scale (for the same
+// city twice, an infinite one). ~1300 is what a Madrid-Rome-sized gap
+// (1 400 km) needs to span a phone-width globe.
+const MAX_SCALE = 1300;
 
 export interface GlobeHeart {
 	cx: number;
@@ -162,6 +171,8 @@ export interface GlobeLabel {
 	x: number;
 	y: number;
 	angleDeg: number;
+	/** How far (px) the label floats above the arc, perpendicular to it. */
+	lift: number;
 	text: string;
 }
 
@@ -183,12 +194,23 @@ export interface GlobeModel {
  * heart positions, avatar node crops, and the rotated distance label — for
  * a given pair of partners and container size. Pure function: same inputs,
  * same output, so it's cheap to re-run on every resize and to unit-test.
+ *
+ * Framing: the view is centred on the midpoint of the two partners and
+ * zoomed so THEIR two points span the padded container — the prototype
+ * fitted one hardcoded extent (its own sample couple's) instead, which left any
+ * other couple either as two overlapping dots (nearby cities) or outside
+ * the picture entirely (another continent).
+ *
+ * `padBottom` reserves extra room at the bottom of the container that
+ * something else covers (the phone layout's counter card overlaps the
+ * globe by 58px), so the pair is centred in what is actually visible.
  */
 export function computeGlobe(
 	partners: SafePartner[],
 	avatarUrls: Partial<Record<Role, string>> | undefined,
 	width: number,
 	height: number,
+	padBottom = 0,
 ): GlobeModel {
 	const him = partners.find((p) => p.role === 'him');
 	const her = partners.find((p) => p.role === 'her');
@@ -204,16 +226,29 @@ export function computeGlobe(
 	const interp = geoInterpolate(A, B);
 	const mid = interp(0.5);
 
-	const proj = geoOrthographic()
-		.rotate([-mid[0], -mid[1]])
-		.clipAngle(90)
-		.fitExtent(
-			[
-				[24, 30],
-				[width - 24, height - 86],
-			],
-			{ type: 'MultiPoint', coordinates: [[-16, 34], [46, 63]] },
-		);
+	const minDim = Math.min(width, height);
+	const ringR = Math.min(RING_RADIUS_MAX, Math.max(RING_RADIUS_MIN, minDim / 20));
+	const clearance = ringR + RING_STROKE_OFFSET + HEART_GAP_PX;
+
+	// The box the two points must land in: side/top/bottom padding leaves
+	// room for the avatar rings, the distance label above the arc, and some
+	// surrounding geography for context.
+	const padX = Math.max(40, width * 0.18);
+	const padTop = Math.max(40, height * 0.14);
+	const padBot = padBottom + Math.max(32, height * 0.12);
+	const boxW = Math.max(1, width - 2 * padX);
+	const boxH = Math.max(1, height - padTop - padBot);
+
+	// Rotating to the midpoint puts A and B symmetric about the projection
+	// centre, so "fit" is just: how far apart are they at scale 1, and what
+	// scale makes that fill the box. Done by hand rather than d3's
+	// fitExtent, which divides by a zero-size bounding box (-> NaN paths)
+	// when both partners are in the same place.
+	const proj = geoOrthographic().rotate([-mid[0], -mid[1]]).clipAngle(90).scale(1).translate([0, 0]);
+	const ua = proj(A) ?? [0, 0];
+	const ub = proj(B) ?? [0, 0];
+	const fitScale = Math.min(boxW / Math.abs(ub[0] - ua[0]), boxH / Math.abs(ub[1] - ua[1]));
+	proj.scale(Math.min(fitScale, MAX_SCALE)).translate([width / 2, padTop + boxH / 2]);
 	const path = geoPath(proj);
 	const vis = (p: [number, number]) => geoDistance(p, mid) < VISIBLE_RADIANS;
 
@@ -229,20 +264,35 @@ export function computeGlobe(
 		cum.push(cum[i - 1] + Math.hypot(samples[i][0] - samples[i - 1][0], samples[i][1] - samples[i - 1][1]));
 	}
 
-	const pa = proj(A) ?? [width / 2, height / 2];
-	const pb = proj(B) ?? [width / 2, height / 2];
+	let pa = proj(A) ?? [width / 2, height / 2];
+	let pb = proj(B) ?? [width / 2, height / 2];
+
+	// Same city / neighbouring towns: at the zoom ceiling the two rings
+	// would sit on top of each other. Push them apart along the line
+	// between them (side by side if they coincide exactly) until both
+	// faces are fully visible.
+	const minNodeGap = 2 * (ringR + RING_STROKE_OFFSET) + 6;
+	const nodeDist = Math.hypot(pb[0] - pa[0], pb[1] - pa[1]);
+	const nudged = nodeDist < minNodeGap;
+	if (nudged) {
+		const ux = nodeDist > 0.01 ? (pb[0] - pa[0]) / nodeDist : 1;
+		const uy = nodeDist > 0.01 ? (pb[1] - pa[1]) / nodeDist : 0;
+		const push = (minNodeGap - nodeDist) / 2;
+		pa = [pa[0] - ux * push, pa[1] - uy * push];
+		pb = [pb[0] + ux * push, pb[1] + uy * push];
+	}
 
 	let iS = 0;
-	while (iS < samples.length && Math.hypot(samples[iS][0] - pa[0], samples[iS][1] - pa[1]) < CLEARANCE_PX) iS++;
+	while (iS < samples.length && Math.hypot(samples[iS][0] - pa[0], samples[iS][1] - pa[1]) < clearance) iS++;
 	let iE = samples.length - 1;
-	while (iE > 0 && Math.hypot(samples[iE][0] - pb[0], samples[iE][1] - pb[1]) < CLEARANCE_PX) iE--;
+	while (iE > 0 && Math.hypot(samples[iE][0] - pb[0], samples[iE][1] - pb[1]) < clearance) iE--;
 
 	const hearts: GlobeHeart[] = [];
 	if (iS < iE) {
 		const sS = cum[iS];
 		const sE = cum[iE];
 		const span = sE - sS;
-		const n = Math.max(2, Math.round(span / HEART_SPACING_PX));
+		const n = Math.min(MAX_HEARTS, Math.max(2, Math.round(span / HEART_SPACING_PX)));
 		const at = (s: number): [number, number] => {
 			let i = 1;
 			while (i < cum.length && cum[i] < s) i++;
@@ -259,22 +309,21 @@ export function computeGlobe(
 		}
 	}
 
-	const node = (role: Role, p: [number, number], imgHref: string): GlobeNode => {
-		const c = proj(p) ?? [width / 2, height / 2];
-		const [fx, fy] = AVATAR_FOCAL[role];
-		const wd = RING_RADIUS * 2.7;
-		return {
-			role,
-			cx: c[0],
-			cy: c[1],
-			r: RING_RADIUS,
-			imgHref,
-			imgX: c[0] - wd * fx,
-			imgY: c[1] - wd * fy,
-			imgSize: wd,
-			clipId: `globe-clip-${role}`,
-		};
-	};
+	// Centred square crop, the same `object-fit: cover` framing every other
+	// avatar in the app uses (header, profile, rows). The prototype zoomed
+	// in around a per-role focal point tuned to its own two sample photos,
+	// which cropped any other upload off-centre.
+	const node = (role: Role, c: [number, number], imgHref: string): GlobeNode => ({
+		role,
+		cx: c[0],
+		cy: c[1],
+		r: ringR,
+		imgHref,
+		imgX: c[0] - ringR,
+		imgY: c[1] - ringR,
+		imgSize: ringR * 2,
+		clipId: `globe-clip-${role}`,
+	});
 
 	const mc = proj(mid) ?? [width / 2, height / 2];
 	const p1 = proj(interp(0.4) as [number, number]) ?? mc;
@@ -290,10 +339,12 @@ export function computeGlobe(
 		graticulePath: path(graticule) ?? '',
 		hearts,
 		nodes: [
-			node('him', A, avatarUrls?.him ?? him.avatarUrl),
-			node('her', B, avatarUrls?.her ?? her.avatarUrl),
+			node('him', pa, avatarUrls?.him ?? him.avatarUrl),
+			node('her', pb, avatarUrls?.her ?? her.avatarUrl),
 		],
-		label: { x: mc[0], y: mc[1], angleDeg, text: `${formatThousands(distanceKm)} KM` },
+		// Nudged-apart rings sit on the midpoint itself, so the label has
+		// to clear a whole avatar instead of a row of hearts.
+		label: { x: mc[0], y: mc[1], angleDeg: nudged ? 0 : angleDeg, lift: nudged ? ringR + 16 : 15, text: `${formatThousands(distanceKm)} KM` },
 		distanceKm,
 	};
 }

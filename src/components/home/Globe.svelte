@@ -35,16 +35,29 @@
   let width = $state(390);
   let height = $state(280);
 
-  const model = $derived(computeGlobe(partners, avatarUrls, width, height));
+  // How much of the bottom of this box something else covers (the phone
+  // layout's counter card overlaps the globe) — the parent states it in
+  // CSS as `--globe-pad-bottom`, next to the overlap itself, so the same
+  // media query that changes the layout changes this too. Re-read on
+  // every measured resize; crossing a breakpoint always changes the size.
+  let wrapEl: HTMLDivElement | undefined;
+  let padBottom = $state(0);
+  $effect(() => {
+    void width;
+    void height;
+    if (wrapEl) padBottom = parseFloat(getComputedStyle(wrapEl).getPropertyValue('--globe-pad-bottom')) || 0;
+  });
+
+  const model = $derived(computeGlobe(partners, avatarUrls, width, height, padBottom));
 </script>
 
-<div class="globe-wrap" bind:clientWidth={width} bind:clientHeight={height}>
+<div class="globe-wrap" bind:this={wrapEl} bind:clientWidth={width} bind:clientHeight={height}>
   <svg
     aria-hidden="true"
     width={model.width}
     height={model.height}
     viewBox="0 0 {model.width} {model.height}"
-    style="display:block"
+    class="map"
   >
     <defs>
       <radialGradient id="globe-psp" cx="40%" cy="30%">
@@ -70,14 +83,17 @@
          style rule below for why the running `heartwave` animation
          supersedes that attribute rather than composing with it, and why
          that's kept rather than "fixed" (it's what the prototype's own
-         screenshot shows). -->
+         screenshot shows). The delay is the per-heart stagger shifted two
+         whole cycles into the past: same wave phase, but every heart is
+         already mid-animation on first paint — with a positive delay the
+         far end of a long arc sat at the tiny rest size for seconds. -->
     {#each model.hearts as heart, k (k)}
       <g transform="translate({heart.cx} {heart.cy})">
         <path
           d={HEART_PATH}
           class="heart"
           transform="translate({heart.innerOffset} {heart.innerOffset}) scale({heart.scale})"
-          style="animation-delay: calc(var(--motion-heartwave-stagger) * {heart.delayIndex})"
+          style="animation-delay: calc(var(--motion-heartwave-stagger) * {heart.delayIndex} - var(--motion-heartwave-duration) * 2)"
         />
       </g>
     {/each}
@@ -117,7 +133,7 @@
   <div
     class="label"
     aria-hidden="true"
-    style="left:{model.label.x}px;top:{model.label.y}px;transform:translate(-50%,-50%) rotate({model.label.angleDeg}deg) translateY(-15px)"
+    style="left:{model.label.x}px;top:{model.label.y}px;transform:translate(-50%,-50%) rotate({model.label.angleDeg}deg) translateY(-{model.label.lift}px)"
   >
     {model.label.text}
   </div>
@@ -130,6 +146,17 @@
     position: relative;
     width: 100%;
     height: 100%;
+  }
+
+  .map {
+    /* Out of flow: this SVG is sized FROM the wrapper's measured box, so it
+       must not also contribute to that box's size — in a flexible parent
+       (Home.svelte lets the globe grow into spare height) an in-flow SVG
+       becomes the wrapper's minimum height and it can then never shrink. */
+    position: absolute;
+    top: 0;
+    left: 0;
+    display: block;
   }
 
   .graticule {
