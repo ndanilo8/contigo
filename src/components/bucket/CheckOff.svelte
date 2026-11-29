@@ -33,6 +33,7 @@
   // src/components/memories/AddMemory.svelte's own prefillFromExif.
   import { onMount } from 'svelte';
   import { portal } from '../../lib/portal';
+  import PlaceInput from '../PlaceInput.svelte';
   import { wallClock } from '../../lib/dates';
   import type { BucketItem } from './Bucket.svelte';
   import { t } from '../../lib/i18n';
@@ -355,15 +356,7 @@
         <label class="date-label" for="checkoff-place">{t.checkOff.placeLabel}</label>
         {#if placeFromPhoto}<span class="date-badge">{t.checkOff.fromPhotoCheck}</span>{/if}
       </div>
-      <input
-        id="checkoff-place"
-        class="place-input"
-        type="text"
-        bind:value={place}
-        oninput={onPlaceInput}
-        placeholder={t.checkOff.placePlaceholder}
-        maxlength="80"
-      />
+      <PlaceInput id="checkoff-place" bind:value={place} onedit={onPlaceInput} placeholder={t.checkOff.placePlaceholder} />
     </div>
 
     {#if submitError}
@@ -650,6 +643,9 @@
     width: 100%;
     margin-top: 12px;
     text-align: left;
+    /* PlaceInput.svelte's own input, matched to this sheet's date box. */
+    --place-input-border: var(--color-lavender-border);
+    --place-input-font-size: 13px;
   }
 
   .place-label-row {
@@ -661,19 +657,6 @@
 
   .place-label-row .date-label {
     margin-bottom: 7px;
-  }
-
-  .place-input {
-    width: 100%;
-    box-sizing: border-box;
-    background: var(--color-input);
-    border: 1px solid var(--color-lavender-border);
-    border-radius: var(--radius-input);
-    padding: 12px 15px;
-    font-family: var(--font-family-base);
-    font-weight: var(--font-weight-bold);
-    font-size: 13px;
-    color: var(--color-text);
   }
 
   .date-badge {

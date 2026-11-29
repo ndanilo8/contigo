@@ -10,6 +10,7 @@
   // Portal + Escape/backdrop-close pattern copied from Compose.svelte.
   import { onMount } from 'svelte';
   import { portal } from '../../lib/portal';
+  import PlaceInput from '../PlaceInput.svelte';
   import type { SafePartner } from '../../lib/safe';
   import type { MemoryItem } from './Memories.svelte';
   import { t } from '../../lib/i18n';
@@ -237,8 +238,8 @@
           <input id="mem-taken-on" class="input" type="date" bind:value={editTakenOn} />
         </div>
         <div class="field">
-          <label class="label" for="mem-place">{t.memoryDetail.placeLabel}</label>
-          <input id="mem-place" class="input" type="text" bind:value={editPlace} placeholder={t.memoryDetail.placePlaceholder} maxlength="80" />
+          <label class="label" for="mem-edit-place">{t.memoryDetail.placeLabel}</label>
+          <PlaceInput id="mem-edit-place" bind:value={editPlace} placeholder={t.memoryDetail.placePlaceholder} />
         </div>
         <div class="field">
           <label class="label" for="mem-caption">{t.memoryDetail.wordsLabel}</label>
@@ -453,6 +454,8 @@
   .field {
     display: flex;
     flex-direction: column;
+    /* PlaceInput.svelte's own input, matched to this view's 13px fields. */
+    --place-input-font-size: 13px;
   }
 
   .label {

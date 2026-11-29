@@ -31,6 +31,7 @@
   // prefill — cleared the moment the user hand-edits the place field.
   import { onMount } from 'svelte';
   import { portal } from '../../lib/portal';
+  import PlaceInput from '../PlaceInput.svelte';
   import { wallClock } from '../../lib/dates';
   import type { MemoryItem } from './Memories.svelte';
   import { t } from '../../lib/i18n';
@@ -290,15 +291,7 @@
         <label class="label" for="mem-place">{t.addMemory.placeLabel}</label>
         {#if placeFromPhoto}<span class="from-photo-badge">{t.addMemory.fromPhotoCheck}</span>{/if}
       </div>
-      <input
-        id="mem-place"
-        class="input"
-        type="text"
-        bind:value={place}
-        oninput={onPlaceInput}
-        placeholder={t.addMemory.placePlaceholder}
-        maxlength="80"
-      />
+      <PlaceInput id="mem-place" bind:value={place} onedit={onPlaceInput} placeholder={t.addMemory.placePlaceholder} />
     </div>
 
     <div class="field">
