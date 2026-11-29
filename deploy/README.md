@@ -53,7 +53,7 @@ In Portainer: **Stacks → Add stack**, then either:
 - **Repository** (recommended — lets a redeploy pull the latest commit):
   set the repository URL to this repo, the **"Repository reference"**
   field (that's Portainer's exact label for the git ref — not just
-  "branch") to `refs/heads/contigo-build`, and "Compose path" to
+  "branch") to `refs/heads/main`, and "Compose path" to
   `deploy/docker-compose.yml`. If this repo is private, Portainer also
   needs credentials for it — set those under the same "Repository"
   section (a PAT/deploy key) or the pull will fail with an auth error
