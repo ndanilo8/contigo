@@ -34,7 +34,10 @@ const TAB = { home: 0, memories: 1, letters: 2, bucket: 3, songs: 4 } as const;
 
 const NAV_TIMEOUT = 60_000; // first dev-mode loads compile in Vite
 
-const GIF_MAX_BYTES = 3 * 1024 * 1024;
+// README demo GIF size cap. Raised from 3 MB on 2026-11-29: the home
+// screen the GIF opens on now has a zoomed-in map and the memory showcase,
+// which no longer compress under 3 MB even at the lowest frame rate.
+const GIF_MAX_BYTES = 5 * 1024 * 1024;
 const GIF_MAX_LABEL = `${GIF_MAX_BYTES / 1024 / 1024} MB`;
 
 const PNG_NAMES = ['hero', 'home-mobile', 'home-desktop', 'birthday', 'anniversary', 'letters', 'letter-compose',

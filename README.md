@@ -22,7 +22,7 @@ The counter since your first day, both cities on a map with the distance between
 <table>
   <tr>
     <td width="390"><img src=".github/readme/home-mobile.png" alt="Home on mobile: map, counter, reunion and anniversary cards, milestones" width="390"></td>
-    <td valign="top"><img src=".github/readme/home-desktop.png" alt="Home on desktop: counter, map, weather in both cities, milestones" width="100%"></td>
+    <td valign="top"><img src=".github/readme/home-desktop.png" alt="Home on desktop: counter, milestones and weather in both cities, the map, and a memory showcase" width="100%"></td>
   </tr>
 </table>
 
