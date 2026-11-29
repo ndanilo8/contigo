@@ -42,9 +42,13 @@
     me: SafePartner;
     addOpen: boolean;
     onAddOpenChange: (open: boolean) => void;
+    /** A memory to open straight into its detail view (set by Home's
+     *  showcase via Shell); `onOpenIdHandled` clears the request. */
+    openId?: number | null;
+    onOpenIdHandled?: () => void;
   }
 
-  const { couple, partners, me, addOpen, onAddOpenChange }: Props = $props();
+  const { couple, partners, me, addOpen, onAddOpenChange, openId = null, onOpenIdHandled }: Props = $props();
 
   let memories = $state<MemoryItem[] | null>(null); // null = still loading
   let loadError = $state(false);
@@ -71,6 +75,16 @@
   }
 
   onMount(refresh);
+
+  // Waits for the list: the request can arrive before the first fetch
+  // has. An id that isn't in the list (deleted since Home loaded its own
+  // copy) is dropped rather than left pending forever.
+  $effect(() => {
+    if (openId === null || memories === null) return;
+    const target = memories.find((m) => m.id === openId);
+    if (target) openDetail = target;
+    onOpenIdHandled?.();
+  });
 
   const ringClass = me.role === 'him' ? 'ring--rose' : 'ring--lavender';
 

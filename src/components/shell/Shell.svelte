@@ -62,6 +62,16 @@
   // tab is active.
   let addMemoryOpen = $state(false);
 
+  // Home's memory showcase: tapping a photo there jumps to the Memories
+  // pane with that memory's detail view open. Memories owns the detail
+  // state (and the list it has to look the id up in), so Shell only
+  // carries the request across and clears it once Memories has taken it.
+  let openMemoryId = $state<number | null>(null);
+  function openMemory(id: number) {
+    openMemoryId = id;
+    selectTab('memories');
+  }
+
   // Task 15: same shape again, for the songs pane's add-song sheet.
   let addSongOpen = $state(false);
 
@@ -202,7 +212,14 @@
       {#each PANES as p (p.id)}
         <div class="pane">
           {#if p.id === 'home'}
-            <Home {couple} {partners} {me} {lettersOpenedToday} onGoToLetters={() => selectTab('letters')} />
+            <Home
+              {couple}
+              {partners}
+              {me}
+              {lettersOpenedToday}
+              onGoToLetters={() => selectTab('letters')}
+              onOpenMemory={openMemory}
+            />
           {:else if p.id === 'letters'}
             <Letters
               {couple}
@@ -219,6 +236,8 @@
               {me}
               addOpen={addMemoryOpen}
               onAddOpenChange={(open) => (addMemoryOpen = open)}
+              openId={openMemoryId}
+              onOpenIdHandled={() => (openMemoryId = null)}
             />
           {:else if p.id === 'bucket'}
             <Bucket

@@ -5,13 +5,16 @@
   // (#3c, Task 17 — #3a itself predates that task and doesn't show it,
   // but its own vertical flow places it here), clock cards, the "swipe
   // left for memories →" hint (#3a, mobile only — #2b's desktop grid has
-  // no swipe gesture to hint at). Desktop (>=1200px): the globe as one
-  // large panel on the left, and the same card stack the phone shows in a
-  // phone-width column on the right. (#2b's own 320px/1fr/300px grid put
-  // the globe between two side columns that the cards only half filled —
-  // its right column was drawn with a memories showcase that was never
-  // built — so most of the screen stayed empty.) Weather (Task 10) is
-  // fetched once here and handed down to ClockCards.
+  // no swipe gesture to hint at), with the memory showcase
+  // (Showcase.svelte) between the clocks and that hint. Desktop
+  // (>=1200px), #2b's three columns: the phone's card stack in a
+  // phone-width column on the left, the globe in the middle, and the
+  // memory showcase as a full-height photo on the right. Every column is
+  // as tall as the pane — the cards column is the one with fixed content,
+  // the globe and the showcase stretch to match it. A couple with no
+  // memories yet gets two columns (cards, globe) rather than an empty
+  // third. Weather (Task 10) is fetched once here and handed down to
+  // ClockCards.
   //
   // Single shared ticker: Home owns the one 1Hz `now` and hands it down to
   // every child that ticks (CounterCard, CountdownCards, ClockCards) so
@@ -27,6 +30,8 @@
   import ClockCards from './ClockCards.svelte';
   import Globe from './Globe.svelte';
   import Milestones from './Milestones.svelte';
+  import Showcase from './Showcase.svelte';
+  import type { MemoryItem } from '../memories/Memories.svelte';
   import type { Role, SafeCouple, SafePartner } from '../../lib/safe';
   import type { WeatherInfo } from '../../lib/weather';
   import { t } from '../../lib/i18n';
@@ -40,9 +45,12 @@
      *  src/lib/letters.ts openedTodayFlag(), not a second client fetch. */
     lettersOpenedToday: boolean;
     onGoToLetters: () => void;
+    /** Tapped a photo in the memory showcase — Shell switches to the
+     *  Memories pane and opens that memory's detail view. */
+    onOpenMemory: (id: number) => void;
   }
 
-  const { couple, partners, me, lettersOpenedToday, onGoToLetters }: Props = $props();
+  const { couple, partners, me, lettersOpenedToday, onGoToLetters, onOpenMemory }: Props = $props();
   // Not used yet — Home doesn't need "who's logged in" for anything of its
   // own (the header already rings `me`'s avatar); kept as a prop so future
   // dashboard personalization (e.g. "welcome back" copy) doesn't need to
@@ -71,6 +79,25 @@
   // this into a refetch loop. onMount can't do that; it only ever runs
   // once, by construction.
   let weather = $state<Partial<Record<Role, WeatherInfo | null>>>({});
+
+  // Memory showcase: the same list the Memories pane fetches for itself
+  // (one more GET, once, on mount — same reasoning as weather below).
+  // Stays `[]` while loading, on failure, and for a couple with no
+  // memories yet: in all three the showcase simply isn't there, and the
+  // desktop grid keeps its two-column shape instead of holding an empty
+  // third column open.
+  let showcaseMemories = $state<MemoryItem[]>([]);
+  onMount(() => {
+    fetch('/api/memories')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: MemoryItem[] | null) => {
+        if (Array.isArray(data)) showcaseMemories = data;
+      })
+      .catch(() => {
+        // Network error: no showcase this session.
+      });
+  });
+
   onMount(() => {
     fetch('/api/weather')
       .then((res) => (res.ok ? res.json() : null))
@@ -83,7 +110,7 @@
   });
 </script>
 
-<div class="home">
+<div class="home" class:home--showcase={showcaseMemories.length > 0}>
   <div class="area-globe">
     <!-- Task 11: Globe (d3-geo orthographic, hearts arc between the two
          partners' seeded coordinates — src/components/home/Globe.svelte /
@@ -112,6 +139,12 @@
   <div class="area-clocks">
     <ClockCards {partners} {now} {weather} />
   </div>
+
+  {#if showcaseMemories.length > 0}
+    <div class="area-showcase">
+      <Showcase memories={showcaseMemories} anchorTz={couple.anchorTz} onOpen={onOpenMemory} />
+    </div>
+  {/if}
 
   <div class="area-hint">{t.home.swipeHint}</div>
 
@@ -187,6 +220,13 @@
     margin-top: 10px;
   }
 
+  .area-showcase {
+    margin-top: 12px;
+    /* A landscape card in the stacked layout: tall enough to read as a
+       photo, capped so it doesn't push the tablet's globe off screen. */
+    height: clamp(190px, 46vw, 300px);
+  }
+
   .area-hint {
     /* #3a literal: font:600 10px, color #75627a (--color-text-muted),
        text-align:center, padding-top:2px — the mockup's flex column also
@@ -248,12 +288,13 @@
 
     .home {
       display: grid;
-      /* Globe panel + a phone-width card column (the cards are the phone
-         design's own, so they sit at the width they were drawn for). */
-      grid-template-columns: minmax(0, 1fr) 360px;
-      /* One row per card, then a flexible last row: the globe spans all of
-         them, so it is exactly as tall as the pane, and any slack lands
-         under the last card instead of being smeared between cards. */
+      /* A phone-width card column (the cards are the phone design's own,
+         so they sit at the width they were drawn for) + the globe. */
+      grid-template-columns: 340px minmax(0, 1fr);
+      /* One row per card, then a flexible last row: the globe (and the
+         showcase) span all of them, so they are exactly as tall as the
+         pane, and any slack lands under the last card instead of being
+         smeared between cards. */
       grid-template-rows: repeat(5, auto) 1fr;
       column-gap: 20px;
       row-gap: 14px;
@@ -264,9 +305,13 @@
       margin: 0 auto;
     }
 
+    .home--showcase {
+      grid-template-columns: 340px minmax(0, 1fr) 300px;
+    }
+
     .area-globe {
       margin: 0;
-      grid-column: 1;
+      grid-column: 2;
       grid-row: 1 / -1;
       /* Floor for short windows: the pane scrolls rather than squashing
          the map into a strip. */
@@ -280,12 +325,20 @@
       --globe-pad-bottom: 0px;
     }
 
+    .area-showcase {
+      margin-top: 0;
+      height: auto;
+      min-height: 420px;
+      grid-column: 3;
+      grid-row: 1 / -1;
+    }
+
     .area-counter,
     .area-countdown,
     .area-milestones,
     .area-clocks {
       margin-top: 0;
-      grid-column: 2;
+      grid-column: 1;
     }
 
     .area-counter {
@@ -306,7 +359,7 @@
 
     .area-letter-banner {
       display: block;
-      grid-column: 2;
+      grid-column: 1;
       grid-row: 5;
     }
   }
